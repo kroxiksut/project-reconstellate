@@ -1,0 +1,22 @@
+{
+  "schema_version": 1,
+  "id": "section-evidence-v2-01",
+  "source_entity_id": "mesh-object-v2-01",
+  "source_revision_id": "mesh-object-v2-01-revision-03",
+  "section_definition_id": "section-definition-v2-01",
+  "section_definition_revision_id": "section-definition-v2-01-revision-02",
+  "source_frame_id": "mesh-frame-v2-01",
+  "profile_frame_id": "section-profile-frame-v2-01",
+  "coordinate_transform_id": "mesh-section-to-profile-v2-01",
+  "provenance": {
+    "method_id": "section.extract",
+    "implementation_id": "section-backend",
+    "parent_ids": ["mesh-object-v2-01-revision-03", "section-definition-v2-01-revision-02"],
+    "implementation_version": "1.0.0",
+    "parameters": [],
+    "created_at": "2026-01-08T00:00:00+00:00",
+    "manual_history_id": null,
+    "uncertainty": null,
+    "external_reference": null
+  }
+}

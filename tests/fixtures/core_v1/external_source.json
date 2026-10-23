@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "id": "source-v1-01",
+  "path": "D:/archive/profile-sheet.tif",
+  "fingerprint": {
+    "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+    "byte_size": 4096,
+    "modified_at": "2026-01-02T03:04:05+00:00"
+  },
+  "media_type": "image/tiff",
+  "availability": "available",
+  "source_uri": "https://example.org/publication/figure-1",
+  "prior_paths": [
+    "D:/archive/old-profile-sheet.tif"
+  ]
+}

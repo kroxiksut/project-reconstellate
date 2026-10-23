@@ -1,0 +1,9 @@
+{
+  "schema_version": 2,
+  "confidence": 0.9,
+  "components": [
+    {"name": "calibration", "value": 0.25, "unit": "mm"},
+    {"name": "extraction", "value": 1.5, "unit": "px"}
+  ],
+  "note": "Components remain separate"
+}

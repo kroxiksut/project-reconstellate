@@ -1,0 +1,184 @@
+# The authoritative machine-readable registry. See docs/architecture/THIRD_PARTY_REGISTRY_V1.md.
+schema_version = 1
+
+[[component]]
+id = "libreoffice-cdr"
+name = "LibreOffice / libcdr"
+upstream_url = "https://www.libreoffice.org/"
+license_expression = "MPL-2.0 OR LGPL-3.0-or-later"
+reuse_mode = "EVALUATE"
+local_adapter = "apps/desktop/src/reconstellate_desktop/qt_source_adapters.py"
+notes = "Optional owner-installed CDR-to-PDF capability; adapter uses a temporary directory and is registered only when soffice is discoverable."
+
+[[component]]
+id = "qt-for-python-pdf"
+name = "Qt for Python / Qt PDF"
+upstream_url = "https://code.qt.io/cgit/pyside/pyside-setup.git/"
+license_expression = "GPL-3.0-only OR LicenseRef-Qt-Commercial"
+reuse_mode = "DEPENDENCY"
+reviewed_version = "6.11.2"
+local_adapter = "apps/desktop/src/reconstellate_desktop/qt_source_adapters.py"
+notes = "Existing project dependency used behind SourceDocumentAdapter for raster images and PDF; CDR is not claimed as supported."
+
+[[component]]
+id = "repair-aafr"
+name = "RePAIR AAFR"
+upstream_url = "https://github.com/RePAIRProject/AAFR"
+license_expression = "CC0-1.0"
+reuse_mode = "REFERENCE"
+reviewed_commit = "4e39082fff9af4cc0293479a82998ae6377bda91"
+notes = "Review breaking-curve and region-pairing concepts; audit bundled subtrees before copying code."
+
+[[component]]
+id = "repair-3d-baselines"
+name = "RePAIR 3D-baselines"
+upstream_url = "https://github.com/RePAIRProject/3D-baselines"
+license_expression = "MIT"
+reuse_mode = "REFERENCE"
+reviewed_commit = "5380be21f1ee1c5f172e931bce1a499157bd7c23"
+notes = "Benchmark reference; full execution requires a separate GPU environment and dataset."
+
+[[component]]
+id = "repair-ground-truth"
+name = "RePAIR ground truth"
+upstream_url = "https://github.com/RePAIRProject/repair_ground_truth"
+license_expression = "NOASSERTION"
+reuse_mode = "REFERENCE"
+reviewed_commit = "b4bb2c72aca008f0ebae54c3958a57fd332d053e"
+local_adapter = "backends/src/reconstellate_backends/repair_ground_truth.py"
+notes = "Format studied only; local adapter is clean-room and upstream code must not be copied."
+
+[[component]]
+id = "repair-pcd2images"
+name = "RePAIR pcd2images"
+upstream_url = "https://github.com/RePAIRProject/pcd2images"
+license_expression = "NOASSERTION"
+reuse_mode = "REFERENCE"
+notes = "Reference-only until an explicit upstream licence is confirmed."
+
+[[component]]
+id = "repair-2d-baselines"
+name = "RePAIR 2D-baselines"
+upstream_url = "https://github.com/RePAIRProject/2D-baselines"
+license_expression = "NOASSERTION"
+reuse_mode = "REFERENCE"
+notes = "Reference-only: no explicit licence confirmed. The 2026-10-04 review found Q_pos tied to 2D shared alpha-mask area; no code copied, and local sampled 3D overlap has a distinct name and contract."
+
+[[component]]
+id = "repair-starter-pack"
+name = "RePAIR starter-pack"
+upstream_url = "https://github.com/RePAIRProject/starter-pack"
+license_expression = "NOASSERTION"
+reuse_mode = "REFERENCE"
+notes = "Research survey and discovery reference; licence requires a fresh repository review."
+
+[[component]]
+id = "teaser-plusplus"
+name = "TEASER++"
+upstream_url = "https://github.com/MIT-SPARK/TEASER-plusplus"
+license_expression = "MIT"
+reuse_mode = "DEPENDENCY"
+reviewed_commit = "52a9c52ee7d4c838c5e8a75458c33178be5bfb70"
+local_adapter = "backends/src/reconstellate_backends/teaser.py"
+notes = "Optional native dependency for robust coarse registration; never defines domain contracts."
+
+[[component]]
+id = "numpy"
+name = "NumPy"
+upstream_url = "https://github.com/numpy/numpy"
+license_expression = "BSD-3-Clause"
+reuse_mode = "DEPENDENCY"
+reviewed_version = "2.5.4"
+notes = "Optional direct dependency for computational backends; installed in reconstellate-py312 for raster digitisation."
+
+[[component]]
+id = "opencv"
+name = "OpenCV / opencv-python-headless"
+upstream_url = "https://github.com/opencv/opencv-python"
+license_expression = "Apache-2.0"
+reuse_mode = "DEPENDENCY"
+reviewed_version = "5.0.0.93"
+notes = "Optional headless Python wheel for raster preprocessing and contour extraction; installed without OpenCV GUI and isolated behind the raster backend contract."
+
+[[component]]
+id = "trimesh"
+name = "Trimesh"
+upstream_url = "https://github.com/mikedh/trimesh"
+license_expression = "MIT"
+reuse_mode = "EVALUATE"
+notes = "Candidate for mesh I/O and plane-section workflows."
+
+[[component]]
+id = "open3d"
+name = "Open3D"
+upstream_url = "https://github.com/isl-org/Open3D"
+license_expression = "MIT"
+reuse_mode = "EVALUATE"
+reviewed_version = "0.20.0"
+local_adapter = "backends/src/reconstellate_backends/open3d_icp.py"
+notes = "Lazy optional point-to-point ICP adapter implemented after API/licence review; Open3D is not installed in the approved environment, so native capability remains unavailable."
+
+[[component]]
+id = "meshlab"
+name = "MeshLab"
+upstream_url = "https://github.com/cnr-isti-vclab/meshlab"
+license_expression = "GPL-3.0-or-later"
+reuse_mode = "EVALUATE"
+notes = "Study manual-alignment UX and tools before any direct reuse."
+
+[[component]]
+id = "vcglib"
+name = "VCGlib"
+upstream_url = "https://github.com/cnr-isti-vclab/vcglib"
+license_expression = "GPL-3.0-or-later"
+reuse_mode = "EVALUATE"
+notes = "Study geometry and registration primitives before any direct reuse."
+
+[[component]]
+id = "pcl"
+name = "Point Cloud Library"
+upstream_url = "https://github.com/PointCloudLibrary/pcl"
+license_expression = "BSD-3-Clause"
+reuse_mode = "EVALUATE"
+notes = "Candidate for point-cloud registration and descriptors."
+
+[[component]]
+id = "cccorelib"
+name = "CCCoreLib"
+upstream_url = "https://github.com/CloudCompare/CCCoreLib"
+license_expression = "LGPL-2.1-or-later"
+reuse_mode = "EVALUATE"
+notes = "Candidate for comparison and registration algorithms."
+
+[[component]]
+id = "vtk-pyvista"
+name = "VTK / PyVista"
+upstream_url = "https://github.com/pyvista/pyvista"
+license_expression = "BSD-3-Clause"
+reuse_mode = "EVALUATE"
+notes = "Candidate for scientific 3D visualisation."
+
+[[component]]
+id = "potrace"
+name = "Potrace"
+upstream_url = "https://github.com/skyrpex/potrace"
+license_expression = "GPL-2.0-or-later"
+reuse_mode = "EVALUATE"
+notes = "Candidate for raster-to-vector tracing; licence and implementation source need a fresh review."
+
+[[component]]
+id = "pdfium-mupdf"
+name = "PDFium / MuPDF alternatives"
+upstream_url = "https://github.com/bblanchon/pdfium-binaries"
+license_expression = "LicenseRef-Varies"
+reuse_mode = "EVALUATE"
+notes = "Choose a concrete renderer only after a component-specific licence and platform review."
+
+[[component]]
+id = "kabsch-rigid-alignment-paper"
+name = "Kabsch rigid-alignment papers (1976/1978)"
+upstream_url = "https://doi.org/10.1107/S0567739478001680"
+license_expression = "NOASSERTION"
+reuse_mode = "REFERENCE"
+local_adapter = "services/src/reconstellate_services/profile_fitting_backend.py"
+notes = "Scientific method reference only. Local 2D closed-form implementation is clean-room; no publication code, vendored artifact or runtime dependency is included."

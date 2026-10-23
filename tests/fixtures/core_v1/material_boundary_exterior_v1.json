@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "boundary_id": "material-boundary-exterior-01",
+  "revision_id": "material-boundary-exterior-01-revision-01",
+  "profile_id": "observed-profile-v2-01",
+  "role": "exterior",
+  "curve": {
+    "points": [
+      {"x": 0.0, "y": 0.0},
+      {"x": 3.0, "y": 25.0},
+      {"x": 5.0, "y": 50.0}
+    ]
+  },
+  "support_intervals": [
+    {"start_coordinate": 0.0, "end_coordinate": 40.0, "unit": "mm", "status": "observed"},
+    {"start_coordinate": 40.0, "end_coordinate": 50.0, "unit": "mm", "status": "ambiguous"}
+  ],
+  "revision": 1,
+  "provenance": {
+    "method_id": "profile.material-boundary.trace",
+    "implementation_id": "manual-editor",
+    "parent_ids": ["observed-profile-v2-01"],
+    "implementation_version": "1.0.0",
+    "parameters": [],
+    "created_at": "2026-01-09T00:00:00+00:00",
+    "manual_history_id": "manual-history-v1-01",
+    "uncertainty": null,
+    "external_reference": null
+  },
+  "supersedes_revision_id": null
+}

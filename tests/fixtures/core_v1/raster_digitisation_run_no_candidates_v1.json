@@ -1,0 +1,20 @@
+{
+  "schema_version": 1,
+  "id": "digitisation-run-v2-02",
+  "evidence_id": "raster-evidence-v2-01",
+  "provenance": {
+    "method_id": "digitise.auto",
+    "implementation_id": "backend",
+    "parent_ids": ["raster-evidence-v2-01"],
+    "implementation_version": "1.0.0",
+    "parameters": [],
+    "created_at": "2026-01-06T01:00:00+00:00",
+    "manual_history_id": null,
+    "uncertainty": null,
+    "external_reference": null
+  },
+  "started_at": "2026-01-06T01:00:00+00:00",
+  "completed_at": "2026-01-06T01:01:00+00:00",
+  "outcome": "no_candidates",
+  "candidate_ids": []
+}

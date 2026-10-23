@@ -1,0 +1,8 @@
+{
+  "schema_version": 1,
+  "id": "profile-frame-v2-01",
+  "unit": "mm",
+  "axis_orientation": "cartesian_y_up",
+  "handedness": "right_handed",
+  "parent_frame_id": "image-frame-v2-01"
+}

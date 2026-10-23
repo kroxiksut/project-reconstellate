@@ -1,0 +1,89 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="940" viewBox="0 0 1440 940" role="img" aria-labelledby="title desc">
+  <title id="title">Лист профилей — несколько областей сосудов</title>
+  <desc id="desc">Рабочее пространство после импорта TIFF-листа с четырьмя изображениями сосудов и общей масштабной линейкой. Каждый сосуд выделен отдельной областью, масштаб выделен один раз для листа.</desc>
+  <defs>
+    <style>
+      .bg{fill:#eef1f5}.window{fill:#fff}.chrome{fill:#f8fafc}.panel{fill:#fbfcfe}.line{stroke:#d8dee8;stroke-width:1}.active{fill:#e6f0ff}.primary{fill:#1769d2}.soft{fill:#f3f6fa}.done{fill:#188654}.off{fill:#aeb8c7}.paper{fill:#fffdf8;stroke:#c8c2b8}.ink{fill:none;stroke:#3e4248;stroke-width:2}.hatch{fill:none;stroke:#747981;stroke-width:1}.roi{fill:#1769d2;fill-opacity:.06;stroke:#1769d2;stroke-width:2;stroke-dasharray:7 5}.roiSelected{fill:#1769d2;fill-opacity:.1;stroke:#1769d2;stroke-width:3}.scaleRoi{fill:#188654;fill-opacity:.08;stroke:#188654;stroke-width:2;stroke-dasharray:6 4}.tag{fill:#1769d2}.scaleTag{fill:#188654}
+      .t{font-family:"Segoe UI",Arial,sans-serif;fill:#182237}.menu{font-size:13px}.h1{font-size:20px;font-weight:600}.h2{font-size:15px;font-weight:600}.body{font-size:13px}.small{font-size:11px;fill:#68768d}.label{font-size:11px;font-weight:600;letter-spacing:.5px;fill:#526077}.button{font-size:12px;font-weight:600}.white{fill:#fff}.disabled{fill:#8993a5}.paperText{font-family:"Segoe UI",Arial,sans-serif;fill:#5b6169;font-size:10px}.tagText{font-family:"Segoe UI",Arial,sans-serif;fill:#fff;font-size:10px;font-weight:600}
+    </style>
+  </defs>
+
+  <rect class="bg" width="1440" height="940"/>
+  <rect class="window line" x="16.5" y="16.5" width="1407" height="907" rx="8"/>
+  <rect class="window" x="17" y="17" width="1406" height="42" rx="8"/>
+  <text class="t menu" x="38" y="43">Проект</text><text class="t menu" x="102" y="43">Правка</text><text class="t menu" x="168" y="43">Данные</text><text class="t menu" x="235" y="43">Вид</text><text class="t menu" x="278" y="43">Рабочая область</text><text class="t menu" x="408" y="43">Инструменты</text><text class="t menu" x="516" y="43">Справка</text>
+  <line class="line" x1="17" y1="59.5" x2="1423" y2="59.5"/>
+
+  <rect class="chrome" x="17" y="60" width="1406" height="52"/>
+  <rect x="35" y="72" width="104" height="28" rx="4" fill="#fff" stroke="#cdd5e0"/><text class="t button" x="52" y="90">⌂ Главная</text>
+  <rect class="active" x="149" y="72" width="192" height="28" rx="4"/><text class="t button" x="166" y="90">Оцифровка профилей</text>
+  <rect x="357" y="72" width="190" height="28" rx="4" fill="#fff" stroke="#cdd5e0"/><text class="t button" x="374" y="90">Импортировать другой лист</text>
+  <rect x="1212" y="72" width="176" height="28" rx="4" fill="#fff" stroke="#cdd5e0"/><text class="t button" x="1230" y="90">Показать панели ▾</text>
+  <line class="line" x1="17" y1="112.5" x2="1423" y2="112.5"/>
+
+  <!-- Navigator -->
+  <rect class="panel" x="17" y="113" width="252" height="753"/><line class="line" x1="269.5" y1="113" x2="269.5" y2="866"/>
+  <text class="t label" x="37" y="141">ПРОЕКТ</text><text class="t h2" x="37" y="168">Каталог находок</text>
+  <rect x="35" y="190" width="216" height="28" rx="4" fill="#fff" stroke="#d7dee8"/><text class="t small" x="47" y="208">⌕ Поиск по проекту</text>
+  <text class="t body" x="39" y="248">⌂ Главная</text><rect class="active" x="27" y="263" width="232" height="31" rx="4"/><text class="t body" x="39" y="284">⌁ Оцифровка профилей</text>
+  <text class="t body" x="39" y="326">⌄ Источники</text><text class="t small" x="56" y="347">Байкальское 1 сосуды.tif</text>
+  <text class="t body" x="39" y="385">⌄ Области листа</text>
+  <rect class="active" x="46" y="397" width="204" height="27" rx="4"/><text class="t small" x="58" y="415">Сосуд 1 · выбран</text>
+  <text class="t small" x="58" y="442">Сосуд 2</text><text class="t small" x="58" y="466">Сосуд 3</text><text class="t small" x="58" y="490">Сосуд 4</text><text class="t small" x="58" y="514">Масштаб C · назначен 1–4</text>
+  <text class="t body" x="39" y="554">› Профили</text><text class="t small" x="56" y="575">Ещё не оцифрованы</text><text class="t body disabled" x="39" y="613">› Сборки</text><text class="t body disabled" x="39" y="647">› Гипотезы</text>
+
+  <!-- Main workspace -->
+  <rect class="window" x="270" y="113" width="813" height="753"/>
+  <text class="t h1" x="296" y="145">Байкальское 1 сосуды.tif</text><text class="t small" x="296" y="166">Растровый лист · 3808 × 4798 пикселей · 4 области сосудов</text>
+  <circle class="done" cx="951" cy="143" r="5"/><text class="t small" x="964" y="147">Источник доступен</text><line class="line" x1="270" y1="184" x2="1083" y2="184"/>
+
+  <rect class="chrome" x="270" y="185" width="813" height="66"/><line x1="337" y1="214" x2="1013" y2="214" stroke="#cad3df" stroke-width="2"/>
+  <circle class="done" cx="337" cy="214" r="9"/><circle class="primary" cx="472" cy="214" r="9"/><circle class="off" cx="607" cy="214" r="8"/><circle class="off" cx="742" cy="214" r="8"/><circle class="off" cx="877" cy="214" r="8"/><circle class="off" cx="1013" cy="214" r="8"/>
+  <text class="t small" x="311" y="238">Источник ✓</text><text class="t small" x="438" y="238">Области 4 + 1</text><text class="t small" x="567" y="238">Калибровка</text><text class="t small" x="706" y="238">Оцифровка</text><text class="t small" x="852" y="238">Проверка</text><text class="t small" x="976" y="238">Принят</text>
+
+  <!-- Canvas and sheet -->
+  <rect x="270" y="251" width="813" height="615" fill="#e6e9ee"/>
+  <rect x="284" y="263" width="42" height="30" rx="4" fill="#fff" stroke="#cdd5e0"/><text class="t button" x="298" y="283">＋</text><rect x="330" y="263" width="42" height="30" rx="4" fill="#fff" stroke="#cdd5e0"/><text class="t button" x="345" y="283">−</text><text class="t small" x="386" y="283">27 %</text>
+  <rect class="paper" x="405" y="272" width="522" height="570"/>
+
+  <!-- Vessel 1 -->
+  <path class="ink" d="M446 326 C451 313 465 306 492 307 L542 307 M446 326 C450 344 449 375 458 405 C466 432 476 450 490 461 L542 461 M542 307 L542 461 M542 307 L568 309 C559 336 566 366 571 395 C575 420 564 443 551 461 L542 461"/>
+  <line class="hatch" x1="550" y1="314" x2="565" y2="323"/><line class="hatch" x1="550" y1="329" x2="566" y2="338"/><line class="hatch" x1="553" y1="443" x2="563" y2="450"/>
+  <rect class="roiSelected" x="429" y="294" width="160" height="184" rx="3"/><rect class="tag" x="429" y="276" width="68" height="20" rx="3"/><text class="tagText" x="439" y="290">Сосуд 1</text>
+
+  <!-- Vessel 2 -->
+  <path class="ink" d="M666 315 C673 306 690 304 716 305 L763 305 M666 315 C663 344 675 365 681 398 C687 427 697 445 710 460 L763 460 M763 305 L763 460 M763 305 L791 310 C781 334 787 360 794 390 C800 420 788 446 776 460 L763 460"/>
+  <path class="hatch" d="M666 332 C688 325 713 327 738 336 M672 349 C695 343 717 347 742 357"/>
+  <rect class="roi" x="647" y="294" width="166" height="184" rx="3"/><rect class="tag" x="647" y="276" width="68" height="20" rx="3"/><text class="tagText" x="657" y="290">Сосуд 2</text>
+
+  <!-- Vessel 3 -->
+  <path class="ink" d="M445 548 C453 536 471 535 495 536 L542 536 M445 548 C449 574 446 602 454 633 C462 664 477 686 492 697 L542 697 M542 536 L542 697 M542 536 L570 541 C559 570 566 603 573 631 C578 657 566 682 552 697 L542 697"/>
+  <path class="hatch" d="M450 559 C469 551 489 553 512 563 M452 574 C473 566 494 570 516 580"/>
+  <rect class="roi" x="429" y="524" width="162" height="190" rx="3"/><rect class="tag" x="429" y="506" width="68" height="20" rx="3"/><text class="tagText" x="439" y="520">Сосуд 3</text>
+
+  <!-- Vessel 4 -->
+  <path class="ink" d="M666 543 C674 534 690 534 714 535 L763 535 M666 543 C662 572 673 603 679 630 C685 658 698 680 711 694 L763 694 M763 535 L763 694 M763 535 L791 541 C782 566 788 598 793 625 M793 625 L793 661 M793 661 C785 677 779 687 773 694 L763 694"/>
+  <path class="hatch" d="M667 556 C687 549 711 552 736 562 M669 570 C691 563 714 566 740 577"/>
+  <line class="hatch" x1="763" y1="611" x2="793" y2="611" stroke-dasharray="2 4"/><line class="hatch" x1="763" y1="656" x2="793" y2="656" stroke-dasharray="2 4"/>
+  <rect class="roi" x="647" y="524" width="166" height="188" rx="3"/><rect class="tag" x="647" y="506" width="68" height="20" rx="3"/><text class="tagText" x="657" y="520">Сосуд 4</text>
+
+  <!-- Shared scale -->
+  <path class="ink" d="M734 783 L824 783 M734 777 L734 789 M779 779 L779 787 M824 777 L824 789"/><text class="paperText" x="727" y="772">0</text><text class="paperText" x="817" y="772">6 см</text>
+  <rect class="scaleRoi" x="714" y="750" width="137" height="56" rx="3"/><rect class="scaleTag" x="714" y="732" width="93" height="20" rx="3"/><text class="tagText" x="723" y="746">Общий масштаб</text>
+
+  <!-- Inspector -->
+  <rect class="panel" x="1083" y="113" width="340" height="753"/><line class="line" x1="1083.5" y1="113" x2="1083.5" y2="866"/>
+  <text class="t label" x="1107" y="141">ИНСПЕКТОР</text><text class="t h2" x="1107" y="174">Сосуд 1</text><text class="t small" x="1107" y="196">Область профиля · выбранная</text>
+  <line class="line" x1="1107" y1="218" x2="1398" y2="218"/>
+  <text class="t label" x="1107" y="249">ГРАНИЦЫ В ПИКСЕЛЯХ</text><text class="t body" x="1107" y="278">X 178–1184</text><text class="t body" x="1252" y="278">Y 184–1641</text>
+  <text class="t small" x="1107" y="306">В область входят внешний вид, ось</text><text class="t small" x="1107" y="326">и профиль сечения одного сосуда.</text>
+  <line class="line" x1="1107" y1="351" x2="1398" y2="351"/>
+  <text class="t label" x="1107" y="381">ОБЛАСТИ ЛИСТА</text><circle class="done" cx="1114" cy="408" r="5"/><text class="t body" x="1127" y="413">4 сосуда выделены отдельно</text><circle class="done" cx="1114" cy="438" r="5"/><text class="t body" x="1127" y="443">1 общий масштаб выделен</text>
+  <rect class="soft" x="1107" y="468" width="283" height="76" rx="5"/><text class="t body" x="1125" y="495">Масштаб явно назначен</text><text class="t body" x="1125" y="517">сосудам 1–4, а не всей странице.</text>
+  <text class="t label" x="1107" y="579">ДЕЙСТВИЯ</text><rect class="primary" x="1107" y="597" width="211" height="34" rx="4"/><text class="t button white" x="1127" y="619">Перейти к калибровке</text>
+  <rect x="1107" y="644" width="217" height="32" rx="4" fill="#fff" stroke="#cdd5e0"/><text class="t button" x="1127" y="665">Назначение масштабов…</text><rect x="1107" y="689" width="187" height="32" rx="4" fill="#fff" stroke="#cdd5e0"/><text class="t button" x="1127" y="710">Изменить границы</text>
+  <text class="t small" x="1107" y="754">Исходный TIFF не изменяется.</text><text class="t small" x="1107" y="774">Каждая область хранит связь с ним.</text>
+
+  <rect class="chrome" x="17" y="866" width="1406" height="57" rx="0 0 8 8"/><line class="line" x1="17" y1="866.5" x2="1423" y2="866.5"/>
+  <text class="t small" x="37" y="900">Проект: Каталог находок</text><text class="t small" x="234" y="900">Лист: Байкальское 1 сосуды.tif</text><text class="t small" x="504" y="900">Выбрано: Сосуд 1</text><text class="t small" x="1236" y="900">Масштаб 27 %</text>
+</svg>

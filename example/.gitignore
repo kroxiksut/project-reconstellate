@@ -1,0 +1,52 @@
+# Python build and test artifacts
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.pytest-tmp/
+.pytest-tmp-*
+.ruff_cache/
+.mypy_cache/
+.pyright/
+.coverage
+coverage.xml
+htmlcov/
+
+# Local environments and temporary files
+.venv/
+venv/
+env/
+.tmp/
+tmp/
+.codex-tmp/
+
+# Build artifacts
+build/
+dist/
+
+# Local IDE and agent state
+.idea/
+.vscode/
+.history/
+*.code-workspace
+*.swp
+*.swo
+*~
+.claude/
+
+# Private planning and local-only project data.
+# Anchored to the repository root: docs/ai/AGENTS.md is the public agent policy,
+# it ships inside the wheel and must stay tracked.
+/TASKS.internal.md
+/AGENTS.md
+/AI_CONTEXT.md
+/AI_RULES.md
+.commentrake/
+.offline-markdown-preview/
+
+# Local asset work and generated visual files
+assets/mockups/
+assets/generated/
+
+# Imported material from other local projects
+other/

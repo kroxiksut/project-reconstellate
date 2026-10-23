@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "id": "candidate-v2-01",
+  "run_id": "digitisation-run-v2-01",
+  "evidence_id": "raster-evidence-v2-01",
+  "profile": {
+    "schema_version": 1,
+    "id": "candidate-profile-v2-01",
+    "unit": "mm",
+    "coordinate_frame_id": "profile-frame-v2-01",
+    "geometry": {
+      "closed": false,
+      "points": [{"x": 0.0, "y": 0.0}, {"x": 12.5, "y": -4.0}]
+    }
+  },
+  "rank": 1,
+  "provenance": {
+    "method_id": "digitise.auto.candidate",
+    "implementation_id": "backend",
+    "parent_ids": ["digitisation-run-v2-01", "raster-evidence-v2-01"],
+    "implementation_version": "1.0.0",
+    "parameters": [],
+    "created_at": "2026-01-06T00:01:00+00:00",
+    "manual_history_id": null,
+    "uncertainty": {"confidence": 0.8, "standard_deviation": null, "note": null},
+    "external_reference": null
+  },
+  "raw_score": {
+    "schema_version": 1,
+    "metric_id": "fit.residual",
+    "metric_version": "1",
+    "value": 0.75,
+    "higher_is_better": false
+  }
+}

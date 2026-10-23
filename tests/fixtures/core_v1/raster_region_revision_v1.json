@@ -1,0 +1,18 @@
+{
+  "schema_version": 1,
+  "region_id": "region-v2-01",
+  "revision_id": "region-v2-01-revision-01",
+  "page_id": "page-v1-01",
+  "role": "profile",
+  "top_left": {
+    "x": 10.25,
+    "y": 20.5
+  },
+  "bottom_right": {
+    "x": 210.75,
+    "y": 120.125
+  },
+  "revision": 1,
+  "label": "Rim profile",
+  "supersedes_revision_id": null
+}

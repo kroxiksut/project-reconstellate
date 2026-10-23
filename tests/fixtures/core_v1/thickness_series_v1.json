@@ -1,0 +1,57 @@
+{
+  "schema_version": 1,
+  "id": "thickness-series-01",
+  "profile_id": "observed-profile-v2-01",
+  "measurements": [
+    {
+      "schema_version": 1,
+      "id": "thickness-measurement-01",
+      "profile_id": "observed-profile-v2-01",
+      "sampling_coordinate": 10.0,
+      "sampling_unit": "mm",
+      "value": 8.0,
+      "unit": "mm",
+      "exterior_boundary_revision_id": "material-boundary-exterior-01-revision-01",
+      "interior_boundary_revision_id": "material-boundary-interior-01-revision-01",
+      "provenance": {"method_id": "profile.thickness.measure", "implementation_id": "profile-core", "parent_ids": ["material-boundary-exterior-01-revision-01", "material-boundary-interior-01-revision-01"], "implementation_version": "1.0.0", "parameters": [], "created_at": "2026-01-09T00:02:00+00:00", "manual_history_id": null, "uncertainty": null, "external_reference": null},
+      "value_uncertainty": 0.3
+    },
+    {
+      "schema_version": 1,
+      "id": "thickness-measurement-02",
+      "profile_id": "observed-profile-v2-01",
+      "sampling_coordinate": 25.0,
+      "sampling_unit": "mm",
+      "value": 6.0,
+      "unit": "mm",
+      "exterior_boundary_revision_id": "material-boundary-exterior-01-revision-01",
+      "interior_boundary_revision_id": "material-boundary-interior-01-revision-01",
+      "provenance": {"method_id": "profile.thickness.measure", "implementation_id": "profile-core", "parent_ids": ["material-boundary-exterior-01-revision-01", "material-boundary-interior-01-revision-01"], "implementation_version": "1.0.0", "parameters": [], "created_at": "2026-01-09T00:03:00+00:00", "manual_history_id": null, "uncertainty": null, "external_reference": null},
+      "value_uncertainty": 0.3
+    },
+    {
+      "schema_version": 1,
+      "id": "thickness-measurement-03",
+      "profile_id": "observed-profile-v2-01",
+      "sampling_coordinate": 40.0,
+      "sampling_unit": "mm",
+      "value": 7.0,
+      "unit": "mm",
+      "exterior_boundary_revision_id": "material-boundary-exterior-01-revision-01",
+      "interior_boundary_revision_id": "material-boundary-interior-01-revision-01",
+      "provenance": {"method_id": "profile.thickness.measure", "implementation_id": "profile-core", "parent_ids": ["material-boundary-exterior-01-revision-01", "material-boundary-interior-01-revision-01"], "implementation_version": "1.0.0", "parameters": [], "created_at": "2026-01-09T00:04:00+00:00", "manual_history_id": null, "uncertainty": null, "external_reference": null},
+      "value_uncertainty": 0.4
+    }
+  ],
+  "provenance": {
+    "method_id": "profile.thickness.series",
+    "implementation_id": "profile-core",
+    "parent_ids": ["material-boundary-exterior-01-revision-01", "material-boundary-interior-01-revision-01"],
+    "implementation_version": "1.0.0",
+    "parameters": [{"name": "sampling_mode", "value": "normal"}],
+    "created_at": "2026-01-09T00:05:00+00:00",
+    "manual_history_id": null,
+    "uncertainty": null,
+    "external_reference": null
+  }
+}

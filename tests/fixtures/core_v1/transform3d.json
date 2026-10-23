@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "id": "transform-v1-01",
+  "source_frame_id": "frame-source-v1-01",
+  "target_frame_id": "frame-target-v1-01",
+  "translation": {
+    "x": 1.0,
+    "y": -2.5,
+    "z": 3.75
+  },
+  "rotation": {
+    "w": 1.0,
+    "x": 0.0,
+    "y": 0.0,
+    "z": 0.0
+  }
+}

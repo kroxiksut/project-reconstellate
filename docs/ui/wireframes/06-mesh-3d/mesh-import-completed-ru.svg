@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1440" height="940" viewBox="0 0 1440 940" role="img" aria-labelledby="title desc">
+  <title id="title">Три 3D-фрагмента добавлены в проект</title>
+  <desc id="desc">Успешное добавление трёх независимых 3D-объектов Творогово B120. Исходные файлы не изменены, физическая сборка и соединения ещё не созданы.</desc>
+  <defs><style>
+    .bg{fill:#eef1f5}.w{fill:#fff}.chrome{fill:#f8fafc}.panel{fill:#fbfcfe}.line{stroke:#d8dee8;stroke-width:1}.active{fill:#e6f0ff}.soft{fill:#f3f6fa}.primary{fill:#1769d2}.ok{fill:#eaf6ef}.note{fill:#fff5df}
+    .t{font-family:"Segoe UI",Arial,sans-serif;fill:#182237}.menu{font-size:13px}.h1{font-size:24px;font-weight:600}.h2{font-size:15px;font-weight:600}.body{font-size:13px}.small{font-size:11px;fill:#68768d}.label{font-size:11px;font-weight:600;letter-spacing:.48px;fill:#526077}.button{font-size:12px;font-weight:600}.white{fill:#fff}.blue{fill:#1769d2}.green{fill:#188654}.amber{fill:#a45b00}
+  </style></defs>
+  <rect class="bg" width="1440" height="940"/><rect class="w line" x="16.5" y="16.5" width="1407" height="907" rx="8"/>
+  <rect class="w" x="17" y="17" width="1406" height="42" rx="8"/><text class="t menu" x="38" y="43">Проект</text><text class="t menu" x="102" y="43">Правка</text><text class="t menu" x="168" y="43">Данные</text><text class="t menu" x="235" y="43">Вид</text><text class="t menu" x="278" y="43">Рабочая область</text><text class="t menu" x="408" y="43">Инструменты</text><text class="t menu" x="516" y="43">Справка</text><line class="line" x1="17" y1="59.5" x2="1423" y2="59.5"/>
+  <rect class="chrome" x="17" y="60" width="1406" height="52"/><rect class="active" x="35" y="72" width="206" height="28" rx="4"/><text class="t button" x="52" y="90">Работа с 3D-фрагментами</text><rect x="1212" y="72" width="176" height="28" rx="4" fill="#fff" stroke="#cdd5e0"/><text class="t button" x="1230" y="90">Показать панели…</text><line class="line" x1="17" y1="112.5" x2="1423" y2="112.5"/>
+
+  <rect class="panel" x="17" y="113" width="252" height="753"/><line class="line" x1="269.5" y1="113" x2="269.5" y2="866"/>
+  <text class="t label" x="37" y="141">ПРОЕКТ</text><text class="t h2" x="37" y="168">Каталог находок</text><rect x="35" y="187" width="216" height="28" rx="4" fill="#fff" stroke="#d7dee8"/><text class="t small" x="47" y="205">Поиск по проекту</text>
+  <text class="t body" x="39" y="250">Работа с 3D-фрагментами</text><text class="t body" x="39" y="290">3D-объекты</text>
+  <rect class="active" x="29" y="304" width="230" height="34" rx="4"/><text class="t body" x="43" y="326">FRG-0007 · Фрагмент горла</text>
+  <text class="t body" x="43" y="364">FRG-0008 · Фрагмент плечика</text><text class="t body" x="43" y="402">FRG-0009 · Дно</text>
+  <text class="t body" x="39" y="450">Сборки</text><text class="t small" x="57" y="472">Пока нет</text><text class="t body" x="39" y="510">Ориентации</text><text class="t body" x="39" y="548">Сечения и профили</text><text class="t body" x="39" y="586">Операции</text>
+  <line class="line" x1="35" y1="616" x2="251" y2="616"/><text class="t label" x="37" y="645">ИМПОРТ</text><rect class="ok" x="29" y="662" width="222" height="64" rx="4"/><text class="t small green" x="43" y="688">3 объекта созданы</text><text class="t small green" x="43" y="708">Исходники доступны</text>
+  <text class="t small" x="39" y="760">Единицы всех объектов: мм</text>
+
+  <rect class="w" x="270" y="113" width="1153" height="753"/>
+  <text class="t h1" x="306" y="153">3D-модели добавлены</text><text class="t body" x="306" y="180">Созданы три независимых объекта. Теперь их можно осматривать, ориентировать или включить в черновик сборки.</text>
+  <text class="t label" x="1022" y="139">ОТОБРАЖЕНИЕ</text><rect class="active" x="1022" y="149" width="154" height="28" rx="4"/><text class="t button" x="1040" y="167">Поверхность: тело</text><rect class="w" x="1184" y="149" width="184" height="28" rx="4" stroke="#cdd5e0"/><text class="t button" x="1202" y="167">Цвет: для каждого объекта</text>
+  <rect class="ok" x="306" y="202" width="1062" height="62" rx="5"/><text class="t h2 green" x="330" y="229">Добавление завершено</text><text class="t small green" x="330" y="250">Файлы остались на прежнем месте · единицы подтверждены как миллиметры · цвет можно скрыть без изменения объекта</text>
+
+  <rect class="w" x="306" y="286" width="334" height="384" rx="7" stroke="#b9d1f2"/>
+  <text class="t label" x="326" y="315">FRG-0007</text><text class="t h2" x="326" y="342">Фрагмент горла</text>
+  <rect x="326" y="360" width="294" height="190" rx="4" fill="#f5f7fa"/><image xlink:href="../assets/tvorogovo-b120-gorlo.png" x="332" y="366" width="282" height="178" preserveAspectRatio="xMidYMid meet"/>
+  <text class="t small" x="326" y="577">PLY · цвет вершин · 51 967 вершин</text><text class="t small" x="326" y="599">96,3 × 61,8 × 78,5 мм</text><text class="t small green" x="326" y="621">Источник доступен</text><text class="t button blue" x="504" y="645">Открыть объект</text>
+
+  <rect class="w" x="656" y="286" width="334" height="384" rx="7" stroke="#d8dee8"/>
+  <text class="t label" x="676" y="315">FRG-0008</text><text class="t h2" x="676" y="342">Фрагмент плечика</text>
+  <rect x="676" y="360" width="294" height="190" rx="4" fill="#f5f7fa"/><image xlink:href="../assets/tvorogovo-b120-plechiko.png" x="682" y="366" width="282" height="178" preserveAspectRatio="xMidYMid meet"/>
+  <text class="t small" x="676" y="577">PLY · цвет вершин · 23 326 вершин</text><text class="t small" x="676" y="599">52,7 × 27,0 × 68,4 мм</text><text class="t small green" x="676" y="621">Источник доступен</text><text class="t button blue" x="854" y="645">Открыть объект</text>
+
+  <rect class="w" x="1006" y="286" width="362" height="384" rx="7" stroke="#d8dee8"/>
+  <text class="t label" x="1026" y="315">FRG-0009</text><text class="t h2" x="1026" y="342">Дно</text>
+  <rect x="1026" y="360" width="322" height="190" rx="4" fill="#f5f7fa"/><image xlink:href="../assets/tvorogovo-b120-dno.png" x="1032" y="366" width="310" height="178" preserveAspectRatio="xMidYMid meet"/>
+  <text class="t small" x="1026" y="577">STL · без исходного цвета · 98 119 граней</text><text class="t small" x="1026" y="599">149,6 × 151,8 × 79,4 мм · цвет: терракотовый</text><text class="t small green" x="1026" y="621">Источник доступен</text><text class="t button blue" x="1214" y="645">Открыть объект</text>
+
+  <rect class="note" x="306" y="692" width="1062" height="104" rx="6"/><text class="t label" x="330" y="722">ЧТО ДАЛЬШЕ</text>
+  <text class="t body" x="330" y="750">Сначала можно открыть объекты по отдельности и проверить их геометрию.</text><text class="t body" x="330" y="774">Если это части одного сосуда, создайте черновик сборки. Сам черновик не подтверждает физические соединения.</text>
+  <rect x="1010" y="727" width="150" height="42" rx="4" fill="#fff" stroke="#cdd5e0"/><text class="t button" x="1035" y="753">Открыть объекты</text><rect class="primary" x="1174" y="727" width="174" height="42" rx="4"/><text class="t button white" x="1192" y="753">Создать черновик…</text>
+
+  <rect class="chrome" x="17" y="866" width="1406" height="57" rx="0 0 8 8"/><line class="line" x1="17" y1="866.5" x2="1423" y2="866.5"/><text class="t small" x="37" y="900">Проект: Каталог находок</text><text class="t small" x="234" y="900">3D-объекты: 3</text><circle cx="360" cy="896" r="4" class="green"/><text class="t small" x="372" y="900">Все источники доступны</text><text class="t small" x="1233" y="900">Сборки: 0</text>
+</svg>

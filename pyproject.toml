@@ -1,0 +1,87 @@
+[build-system]
+requires = ["setuptools>=75"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "reconstellate"
+version = "0.0.0"
+description = "Local-first reconstruction from profiles, 3D models, and fragments."
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "PySide6>=6.8",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.3",
+    "pyright>=1.1.390",
+    "ruff>=0.9",
+]
+raster-digitizer = [
+    "numpy==2.5.4",
+    "opencv-python-headless==5.0.0.93",
+]
+
+[project.scripts]
+reconstellate-desktop = "reconstellate_desktop.main:main"
+reconstellate-validate-third-party = "reconstellate_services.third_party_registry:main"
+
+[tool.setuptools.packages.find]
+where = [
+    "apps/desktop/src",
+    "api/contracts/src",
+    "backends/src",
+    "core/src",
+    "domains/archaeology/src",
+    "services/src",
+    "storage/src",
+]
+include = ["reconstellate_*", "reconstellate_domains*"]
+namespaces = false
+
+[tool.setuptools.package-data]
+reconstellate_desktop = ["resources/translations/*.json"]
+
+[tool.pytest.ini_options]
+addopts = "--strict-config --strict-markers --basetemp=.pytest-tmp"
+testpaths = ["tests"]
+pythonpath = [
+    "apps/desktop/src",
+    "api/contracts/src",
+    "backends/src",
+    "core/src",
+    "domains/archaeology/src",
+    "services/src",
+    "storage/src",
+]
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+exclude = ["example", "research/external"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP"]
+
+[tool.pyright]
+include = [
+    "apps/desktop/src",
+    "api/contracts/src",
+    "backends/src",
+    "core/src",
+    "domains/archaeology/src",
+    "services/src",
+    "storage/src",
+    "tests",
+]
+extraPaths = [
+    "apps/desktop/src",
+    "api/contracts/src",
+    "backends/src",
+    "core/src",
+    "domains/archaeology/src",
+    "services/src",
+    "storage/src",
+]
+pythonVersion = "3.12"
+typeCheckingMode = "basic"

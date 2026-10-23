@@ -1,0 +1,21 @@
+{
+  "schema_version": 1,
+  "calibration_id": "calibration-v2-01",
+  "revision_id": "calibration-v2-01-revision-01",
+  "page_id": "page-v1-01",
+  "scale_region_id": "region-v2-02",
+  "scale_region_revision_id": "region-v2-02-revision-01",
+  "pixel_start": {
+    "x": 30.0,
+    "y": 40.0
+  },
+  "pixel_end": {
+    "x": 130.0,
+    "y": 40.0
+  },
+  "real_length": 50.0,
+  "unit": "mm",
+  "revision": 1,
+  "real_length_uncertainty": 0.25,
+  "supersedes_revision_id": null
+}

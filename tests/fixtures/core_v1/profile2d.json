@@ -1,0 +1,13 @@
+{
+  "schema_version": 1,
+  "id": "profile-v1-01",
+  "unit": "mm",
+  "coordinate_frame_id": "frame-v1-01",
+  "geometry": {
+    "closed": false,
+    "points": [
+      {"x": 0.0, "y": 0.0},
+      {"x": 12.5, "y": -4.0}
+    ]
+  }
+}

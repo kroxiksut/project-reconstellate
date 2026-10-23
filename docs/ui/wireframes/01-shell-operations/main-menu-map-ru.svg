@@ -1,0 +1,129 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="920" viewBox="0 0 1440 920" role="img" aria-labelledby="title desc">
+  <title id="title">Reconstellate — карта классического верхнего меню</title>
+  <desc id="desc">Все разделы русскоязычного menu bar с доступными и будущими командами.</desc>
+  <defs>
+    <style>
+      .bg{fill:#eef1f5}.window{fill:#fff}.chrome{fill:#f8fafc}.line{stroke:#d8dee8;stroke-width:1}.menuBox{fill:#fff;stroke:#ccd4df;stroke-width:1}.section{fill:#f3f6fa}.future{fill:#f2f3f5}.active{fill:#e8f1ff}.primary{fill:#1769d2}
+      .t{font-family:"Segoe UI",Arial,sans-serif;fill:#182237}.menu{font-size:13px}.h1{font-size:24px;font-weight:600}.h2{font-size:15px;font-weight:600}.body{font-size:12px}.small{font-size:11px;fill:#68768d}.label{font-size:10px;font-weight:600;letter-spacing:.55px;fill:#526077}.disabled{fill:#8b95a6}.key{font-size:11px;fill:#68768d;text-anchor:end}
+    </style>
+  </defs>
+  <rect class="bg" width="1440" height="920"/>
+  <rect class="window line" x="16.5" y="16.5" width="1407" height="887" rx="8"/>
+
+  <rect class="window" x="17" y="17" width="1406" height="42" rx="8"/>
+  <rect class="active" x="27" y="22" width="63" height="32" rx="4"/>
+  <text class="t menu" x="38" y="43">Проект</text>
+  <text class="t menu" x="104" y="43">Правка</text>
+  <text class="t menu" x="171" y="43">Данные</text>
+  <text class="t menu" x="238" y="43">Вид</text>
+  <text class="t menu" x="281" y="43">Рабочая область</text>
+  <text class="t menu" x="411" y="43">Инструменты</text>
+  <text class="t menu" x="520" y="43">Справка</text>
+  <line class="line" x1="17" y1="59.5" x2="1423" y2="59.5"/>
+
+  <text class="t h1" x="42" y="102">Структура верхнего меню</text>
+  <text class="t small" x="42" y="126">В реальном приложении раскрыт только один раздел. Здесь они показаны вместе для согласования состава.</text>
+
+  <!-- Project -->
+  <rect class="menuBox" x="42" y="158" width="310" height="312" rx="6"/>
+  <rect class="section" x="42" y="158" width="310" height="42" rx="6"/>
+  <text class="t h2" x="62" y="184">Проект</text>
+  <text class="t body" x="62" y="226">Создать проект…</text><text class="t key" x="330" y="226">Ctrl+N</text>
+  <text class="t body" x="62" y="256">Открыть проект…</text><text class="t key" x="330" y="256">Ctrl+O</text>
+  <text class="t body" x="62" y="286">Недавние проекты  ›</text>
+  <line class="line" x1="58" y1="303" x2="336" y2="303"/>
+  <text class="t body" x="62" y="330">Информация о проекте</text>
+  <text class="t body" x="62" y="360">Закрыть проект</text><text class="t key" x="330" y="360">Ctrl+W</text>
+  <line class="line" x1="58" y1="377" x2="336" y2="377"/>
+  <text class="t body" x="62" y="404">Выход</text><text class="t key" x="330" y="404">Alt+F4</text>
+  <text class="t small" x="62" y="444">Закрытие проверяет черновики и активные задачи.</text>
+
+  <!-- Data -->
+  <rect class="menuBox" x="373" y="158" width="406" height="312" rx="6"/>
+  <rect class="section" x="373" y="158" width="406" height="42" rx="6"/>
+  <text class="t h2" x="393" y="184">Данные</text>
+  <text class="t body" x="393" y="226">Импортировать лист профилей…</text><text class="t key" x="757" y="226">Ctrl+Shift+O</text>
+  <text class="t body" x="393" y="256">Оцифровать профили на листе…</text>
+  <text class="t body" x="393" y="286">Открыть библиотеку профилей</text>
+  <line class="line" x1="389" y1="303" x2="763" y2="303"/>
+  <text class="t disabled body" x="393" y="330">Импортировать готовую геометрию…</text>
+  <text class="t small" x="661" y="330">планируется</text>
+  <text class="t disabled body" x="393" y="360">Импорт эталонной сборки JSON…</text>
+  <text class="t small" x="646" y="360">интерфейс не подключён</text>
+  <text class="t disabled body" x="393" y="390">Добавить 3D-модель…</text>
+  <text class="t small" x="661" y="390">будущий этап</text>
+  <text class="t small" x="393" y="416">Изображения · PDF/CDR с выбором страниц</text>
+  <text class="t small" x="393" y="444">Недоступные команды объясняют причину.</text>
+
+  <!-- Edit -->
+  <rect class="menuBox" x="800" y="158" width="282" height="312" rx="6"/>
+  <rect class="section" x="800" y="158" width="282" height="42" rx="6"/>
+  <text class="t h2" x="820" y="184">Правка</text>
+  <text class="t disabled body" x="820" y="226">Отменить</text><text class="t key" x="1060" y="226">Ctrl+Z</text>
+  <text class="t disabled body" x="820" y="256">Повторить</text><text class="t key" x="1060" y="256">Ctrl+Shift+Z</text>
+  <line class="line" x1="816" y1="273" x2="1066" y2="273"/>
+  <text class="t body" x="820" y="300">Копировать идентификатор</text>
+  <text class="t small" x="820" y="340">Отмена и повтор активны только</text>
+  <text class="t small" x="820" y="358">в сессии редактора.</text>
+
+  <!-- View -->
+  <rect class="menuBox" x="1103" y="158" width="295" height="312" rx="6"/>
+  <rect class="section" x="1103" y="158" width="295" height="42" rx="6"/>
+  <text class="t h2" x="1123" y="184">Вид</text>
+  <text class="t body" x="1123" y="226">✓ Навигатор проекта</text>
+  <text class="t body" x="1123" y="256">✓ Инспектор</text>
+  <text class="t body" x="1123" y="286">   Операции и результаты</text>
+  <line class="line" x1="1119" y1="303" x2="1382" y2="303"/>
+  <text class="t body" x="1123" y="330">Сбросить расположение панелей</text>
+  <text class="t body" x="1123" y="360">Масштаб и размещение  ›</text>
+  <text class="t body" x="1123" y="390">Слои  ›</text>
+  <text class="t small" x="1123" y="444">Команды холста передаются рабочей области.</text>
+
+  <!-- Workspace -->
+  <rect class="menuBox" x="42" y="500" width="360" height="334" rx="6"/>
+  <rect class="section" x="42" y="500" width="360" height="42" rx="6"/>
+  <text class="t h2" x="62" y="526">Рабочая область</text>
+  <text class="t body" x="62" y="568">✓ Главная</text>
+  <text class="t body" x="62" y="598">Оцифровка профилей</text><text class="t key" x="380" y="598">Ctrl+1</text>
+  <text class="t body" x="62" y="628">Библиотека профилей</text>
+  <line class="line" x1="58" y1="645" x2="386" y2="645"/>
+  <text class="t disabled body" x="62" y="672">Работа с 3D-фрагментами</text>
+  <text class="t disabled body" x="62" y="702">Сопоставление профилей</text>
+  <text class="t disabled body" x="62" y="732">Реконструкция</text>
+  <text class="t disabled body" x="62" y="762">Бенчмарки</text>
+  <text class="t small" x="62" y="806">Будущие области не создают сущности.</text>
+
+  <!-- Tools -->
+  <rect class="menuBox" x="423" y="500" width="300" height="334" rx="6"/>
+  <rect class="section" x="423" y="500" width="300" height="42" rx="6"/>
+  <text class="t h2" x="443" y="526">Инструменты</text>
+  <text class="t body" x="443" y="568">Проверить выбранный источник</text>
+  <text class="t body" x="443" y="598">Диагностика</text>
+  <text class="t small" x="443" y="646">Сюда не переносятся команды</text>
+  <text class="t small" x="443" y="664">ROI, оцифровки или редактора.</text>
+
+  <!-- Help -->
+  <rect class="menuBox" x="744" y="500" width="300" height="334" rx="6"/>
+  <rect class="section" x="744" y="500" width="300" height="42" rx="6"/>
+  <text class="t h2" x="764" y="526">Справка</text>
+  <text class="t body" x="764" y="568">Руководство по интерфейсу</text><text class="t key" x="1022" y="568">F1</text>
+  <text class="t body" x="764" y="598">Сочетания клавиш</text><text class="t key" x="1022" y="598">Ctrl+/</text>
+  <text class="t body" x="764" y="628">Диагностическая информация</text>
+  <line class="line" x1="760" y1="645" x2="1028" y2="645"/>
+  <text class="t body" x="764" y="672">О программе Reconstellate</text>
+  <text class="t small" x="764" y="720">Справка доступна локально,</text>
+  <text class="t small" x="764" y="738">без обязательного подключения к сети.</text>
+
+  <!-- Rule note -->
+  <rect class="active" x="1065" y="500" width="333" height="334" rx="6"/>
+  <text class="t label" x="1087" y="532">ПРАВИЛА</text>
+  <text class="t body" x="1087" y="570">• У всех пунктов есть стабильный id команды.</text>
+  <text class="t body" x="1087" y="602">• Недоступный пункт остаётся видимым</text>
+  <text class="t body" x="1101" y="622">и объясняет причину.</text>
+  <text class="t body" x="1087" y="654">• Меню и панель вызывают одну команду.</text>
+  <text class="t body" x="1087" y="686">• Операции с геометрией находятся</text>
+  <text class="t body" x="1101" y="706">рядом с выбранной сущностью.</text>
+  <text class="t body" x="1087" y="738">• Импорт готовой геометрии недоступен, пока</text>
+  <text class="t body" x="1101" y="758">нет контракта векторного импортера.</text>
+  <text class="t body" x="1087" y="790">• Внешние файлы не копируются.</text>
+</svg>

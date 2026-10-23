@@ -1,0 +1,38 @@
+{
+  "schema_version": 1,
+  "id": "raster-evidence-v2-01",
+  "source_id": "source-v1-01",
+  "source_fingerprint": {
+    "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+    "byte_size": 4096,
+    "modified_at": "2026-01-02T03:04:05+00:00"
+  },
+  "page_id": "page-v1-01",
+  "profile_region_id": "region-v2-01",
+  "profile_region_revision_id": "region-v2-01-revision-01",
+  "axis_id": "axis-v2-01",
+  "axis_revision_id": "axis-v2-01-revision-01",
+  "raster_frame_id": "image-frame-v2-01",
+  "profile_frame_id": "profile-frame-v2-01",
+  "coordinate_transform_id": "image-to-profile-v2-01",
+  "provenance": {
+    "method_id": "manual.raster-evidence",
+    "implementation_id": "desktop",
+    "parent_ids": [
+      "page-v1-01",
+      "region-v2-01-revision-01",
+      "axis-v2-01-revision-01",
+      "calibration-v2-01-revision-01"
+    ],
+    "implementation_version": "0.1.0",
+    "parameters": [],
+    "created_at": "2026-01-05T00:00:00+00:00",
+    "manual_history_id": null,
+    "uncertainty": null,
+    "external_reference": null
+  },
+  "calibration_id": "calibration-v2-01",
+  "calibration_revision_id": "calibration-v2-01-revision-01",
+  "scale_region_id": "region-v2-02",
+  "scale_region_revision_id": "region-v2-02-revision-01"
+}

@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "id": "image-to-profile-v2-01",
+  "source_frame_id": "image-frame-v2-01",
+  "target_frame_id": "profile-frame-v2-01",
+  "matrix": {
+    "xx": 0.5,
+    "xy": 0.0,
+    "yx": 0.0,
+    "yy": -0.5,
+    "tx": -50.0,
+    "ty": 75.0
+  },
+  "provenance": {
+    "method_id": "manual.raster-frame",
+    "implementation_id": "desktop",
+    "parent_ids": [
+      "axis-v2-01-revision-01",
+      "calibration-v2-01-revision-01"
+    ],
+    "implementation_version": "0.1.0",
+    "parameters": [],
+    "created_at": "2026-01-04T00:00:00+00:00",
+    "manual_history_id": null,
+    "uncertainty": null,
+    "external_reference": null
+  }
+}

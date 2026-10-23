@@ -1,0 +1,23 @@
+{
+  "schema_version": 1,
+  "topology": "closed_loop",
+  "extent": "complete_material_section",
+  "points": [
+    {
+      "x": 0.0,
+      "y": 0.0
+    },
+    {
+      "x": 8.0,
+      "y": 0.0
+    },
+    {
+      "x": 8.0,
+      "y": 12.0
+    },
+    {
+      "x": 0.0,
+      "y": 12.0
+    }
+  ]
+}

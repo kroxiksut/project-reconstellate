@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="940" viewBox="0 0 1440 940" role="img" aria-labelledby="title desc">
+  <title id="title">Оцифровка профилей — начальный экран</title>
+  <desc id="desc">Русскоязычное рабочее пространство оцифровки до добавления источника.</desc>
+  <defs>
+    <style>
+      .bg{fill:#eef1f5}.window{fill:#fff}.chrome{fill:#f8fafc}.panel{fill:#fbfcfe}.canvas{fill:#f1f4f8}.line{stroke:#d8dee8;stroke-width:1}.dash{stroke:#b7c2d1;stroke-width:2;stroke-dasharray:8 7;fill:#fff}.active{fill:#e6f0ff}.primary{fill:#1769d2}.soft{fill:#f3f6fa}.ready{fill:#1769d2}.off{fill:#aeb8c7}
+      .t{font-family:"Segoe UI",Arial,sans-serif;fill:#182237}.menu{font-size:13px}.h1{font-size:21px;font-weight:600}.h2{font-size:16px;font-weight:600}.body{font-size:13px}.small{font-size:11px;fill:#68768d}.label{font-size:11px;font-weight:600;letter-spacing:.5px;fill:#526077}.button{font-size:12px;font-weight:600}.white{fill:#fff}.disabled{fill:#8993a5}
+    </style>
+  </defs>
+  <rect class="bg" width="1440" height="940"/>
+  <rect class="window line" x="16.5" y="16.5" width="1407" height="907" rx="8"/>
+
+  <rect class="window" x="17" y="17" width="1406" height="42" rx="8"/>
+  <text class="t menu" x="38" y="43">Проект</text><text class="t menu" x="102" y="43">Правка</text><text class="t menu" x="168" y="43">Данные</text><text class="t menu" x="235" y="43">Вид</text><text class="t menu" x="278" y="43">Рабочая область</text><text class="t menu" x="408" y="43">Инструменты</text><text class="t menu" x="516" y="43">Справка</text>
+  <line class="line" x1="17" y1="59.5" x2="1423" y2="59.5"/>
+  <rect class="chrome" x="17" y="60" width="1406" height="52"/>
+  <rect x="35" y="72" width="124" height="28" rx="4" fill="#fff" stroke="#cdd5e0"/><text class="t button" x="49" y="90">＋ Новый проект</text>
+  <rect x="168" y="72" width="126" height="28" rx="4" fill="#fff" stroke="#cdd5e0"/><text class="t button" x="183" y="90">Открыть проект</text>
+  <rect x="312" y="72" width="104" height="28" rx="4" fill="#fff" stroke="#cdd5e0"/><text class="t button" x="329" y="90">⌂  Главная</text>
+  <rect class="active" x="426" y="72" width="192" height="28" rx="4"/><text class="t button" x="443" y="90">Оцифровка профилей</text>
+  <rect x="1212" y="72" width="176" height="28" rx="4" fill="#fff" stroke="#cdd5e0"/><text class="t button" x="1230" y="90">Показать панели  ▾</text>
+  <line class="line" x1="17" y1="112.5" x2="1423" y2="112.5"/>
+
+  <rect class="panel" x="17" y="113" width="252" height="753"/>
+  <line class="line" x1="269.5" y1="113" x2="269.5" y2="866"/>
+  <text class="t label" x="37" y="141">ПРОЕКТ</text><text class="t h2" x="37" y="168">Каталог находок</text>
+  <rect x="35" y="190" width="216" height="28" rx="4" fill="#fff" stroke="#d7dee8"/><text class="t small" x="47" y="208">⌕  Поиск по проекту</text>
+  <text class="t body" x="39" y="248">⌂  Главная</text>
+  <rect class="active" x="27" y="263" width="232" height="31" rx="4"/><text class="t body" x="39" y="284">⌁  Оцифровка профилей</text>
+  <text class="t body" x="39" y="326">›  Источники</text><text class="t small" x="56" y="347">Пока нет источников</text>
+  <text class="t body" x="39" y="385">›  Профили</text><text class="t small" x="56" y="406">Пока нет профилей</text>
+  <text class="t body disabled" x="39" y="448">›  Сборки</text><text class="t body disabled" x="39" y="482">›  Гипотезы</text><text class="t body" x="39" y="516">›  Коллекции библиотеки</text><text class="t body" x="39" y="550">›  Запуски</text>
+
+  <rect class="window" x="270" y="113" width="813" height="753"/>
+  <text class="t h1" x="296" y="149">Оцифровка профилей</text>
+  <text class="t small" x="296" y="170">Нет активного источника</text>
+  <line class="line" x1="270" y1="188" x2="1083" y2="188"/>
+
+  <!-- Workflow strip -->
+  <rect class="chrome" x="270" y="189" width="813" height="66"/>
+  <line x1="337" y1="218" x2="1013" y2="218" stroke="#cad3df" stroke-width="2"/>
+  <circle class="ready" cx="337" cy="218" r="9"/><circle class="off" cx="472" cy="218" r="8"/><circle class="off" cx="607" cy="218" r="8"/><circle class="off" cx="742" cy="218" r="8"/><circle class="off" cx="877" cy="218" r="8"/><circle class="off" cx="1013" cy="218" r="8"/>
+  <text class="t small" x="311" y="241">Источник</text><text class="t small" x="449" y="241">Области</text><text class="t small" x="567" y="241">Калибровка</text><text class="t small" x="706" y="241">Оцифровка</text><text class="t small" x="852" y="241">Проверка</text><text class="t small" x="976" y="241">Принят</text>
+  <line class="line" x1="270" y1="255" x2="1083" y2="255"/>
+
+  <!-- Empty canvas -->
+  <rect class="canvas" x="270" y="256" width="813" height="610"/>
+  <rect class="dash" x="390" y="331" width="573" height="390" rx="10"/>
+  <rect x="625" y="384" width="102" height="126" rx="6" fill="#eef3f9" stroke="#aeb9c8"/>
+  <path d="M703 384 L727 408 L703 408 Z" fill="#d8e1ec"/><text class="t h2" x="638" y="453">IMG / PDF / CDR</text>
+  <text class="t h1" x="513" y="558">Импортируйте лист профилей</text>
+  <text class="t body" x="449" y="591">Изображение любого поддерживаемого формата или страницы PDF/CDR.</text>
+  <text class="t body" x="461" y="613">У рисунков могут быть общие или собственные масштабы.</text>
+  <rect class="primary" x="539" y="643" width="272" height="38" rx="4"/>
+  <text class="t button white" x="566" y="667">Выбрать лист профилей…</text>
+  <text class="t small" x="557" y="700">или открыть уже импортированный источник</text>
+
+  <!-- Inspector -->
+  <rect class="panel" x="1083" y="113" width="340" height="753"/><line class="line" x1="1083.5" y1="113" x2="1083.5" y2="866"/>
+  <text class="t label" x="1107" y="141">ИНСПЕКТОР</text><text class="t h2" x="1107" y="174">Источник не выбран</text>
+  <text class="t body" x="1107" y="209">Начните с изображения или PDF/CDR.</text><text class="t body" x="1107" y="231">Для документа отметьте нужные страницы.</text>
+  <line class="line" x1="1107" y1="256" x2="1398" y2="256"/>
+  <text class="t label" x="1107" y="285">ЧТО СОХРАНИТСЯ В ПРОЕКТЕ</text>
+  <text class="t body" x="1107" y="318">• путь к внешнему файлу</text><text class="t body" x="1107" y="348">• контрольная сумма SHA-256</text><text class="t body" x="1107" y="378">• размер и дата изменения</text><text class="t body" x="1107" y="408">• тип файла и номер страницы</text>
+  <rect class="soft" x="1107" y="445" width="283" height="84" rx="5"/>
+  <text class="t body" x="1125" y="474">Сам файл не копируется</text><text class="t body" x="1125" y="496">и не изменяется программой.</text>
+  <text class="t label" x="1107" y="571">СЛЕДУЮЩИЙ ШАГ</text><text class="t body" x="1107" y="603">После импорта откроется лист, где</text><text class="t body" x="1107" y="625">рисунки и их масштабы связываются явно.</text>
+
+  <rect class="chrome" x="17" y="866" width="1406" height="57" rx="0 0 8 8"/><line class="line" x1="17" y1="866.5" x2="1423" y2="866.5"/>
+  <text class="t small" x="37" y="900">Проект: Каталог находок</text><text class="t small" x="234" y="900">Рабочая область: Оцифровка профилей</text><text class="t small" x="1267" y="900">Нет активных задач</text>
+</svg>

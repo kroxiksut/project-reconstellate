@@ -1,0 +1,23 @@
+{
+  "schema_version": 1,
+  "id": "observed-section-v2-01",
+  "profile": {
+    "schema_version": 1,
+    "id": "observed-section-geometry-v2-01",
+    "unit": "mm",
+    "coordinate_frame_id": "section-profile-frame-v2-01",
+    "geometry": {"closed": false, "points": [{"x": 0.0, "y": 0.0}, {"x": 13.0, "y": -4.5}]}
+  },
+  "evidence": {"kind": "section_profile", "evidence_id": "section-evidence-v2-01"},
+  "provenance": {
+    "method_id": "manual.accept",
+    "implementation_id": "desktop",
+    "parent_ids": ["section-evidence-v2-01"],
+    "implementation_version": "0.1.0",
+    "parameters": [],
+    "created_at": "2026-01-08T00:01:00+00:00",
+    "manual_history_id": null,
+    "uncertainty": null,
+    "external_reference": null
+  }
+}

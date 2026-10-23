@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "id": "ground-truth-v1-01",
+  "target_frame_id": "assembly-frame-v1-01",
+  "length_unit": "mm",
+  "coordinate_convention": "right-handed-z-up",
+  "source_format": "repair-ground-truth",
+  "fragments": [
+    {
+      "fragment_id": "fragment-v1-01",
+      "mesh_reference": "meshes/fragment-01.ply",
+      "transform": {
+        "schema_version": 1,
+        "id": "fragment-transform-v1-01",
+        "source_frame_id": "fragment-frame-v1-01",
+        "target_frame_id": "assembly-frame-v1-01",
+        "translation": {
+          "x": 0.0,
+          "y": 1.0,
+          "z": 2.0
+        },
+        "rotation": {
+          "w": 1.0,
+          "x": 0.0,
+          "y": 0.0,
+          "z": 0.0
+        }
+      }
+    }
+  ]
+}

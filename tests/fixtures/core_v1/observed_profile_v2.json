@@ -1,0 +1,23 @@
+{
+  "schema_version": 1,
+  "id": "observed-v2-01",
+  "profile": {
+    "schema_version": 1,
+    "id": "observed-profile-geometry-v2-01",
+    "unit": "mm",
+    "coordinate_frame_id": "profile-frame-v2-01",
+    "geometry": {"closed": false, "points": [{"x": 0.0, "y": 0.0}, {"x": 13.0, "y": -4.5}]}
+  },
+  "evidence": {"kind": "raster_profile", "evidence_id": "raster-evidence-v2-01"},
+  "provenance": {
+    "method_id": "manual.accept",
+    "implementation_id": "desktop",
+    "parent_ids": ["candidate-v2-01", "decision-v2-01"],
+    "implementation_version": "0.1.0",
+    "parameters": [],
+    "created_at": "2026-01-07T00:00:00+00:00",
+    "manual_history_id": "history-v2-01",
+    "uncertainty": null,
+    "external_reference": null
+  }
+}

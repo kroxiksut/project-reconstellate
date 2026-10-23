@@ -1,0 +1,33 @@
+{
+  "schema_version": 1,
+  "axis_id": "axis-v2-01",
+  "revision_id": "axis-v2-01-revision-01",
+  "page_id": "page-v1-01",
+  "profile_region_id": "region-v2-01",
+  "profile_region_revision_id": "region-v2-01-revision-01",
+  "pixel_start": {
+    "x": 100.0,
+    "y": 20.0
+  },
+  "pixel_end": {
+    "x": 100.0,
+    "y": 150.0
+  },
+  "section_side": "left",
+  "revision": 1,
+  "provenance": {
+    "method_id": "manual.axis",
+    "implementation_id": "desktop",
+    "parent_ids": [
+      "region-v2-01-revision-01"
+    ],
+    "implementation_version": "0.1.0",
+    "parameters": [],
+    "created_at": "2026-01-03T00:00:00+00:00",
+    "manual_history_id": null,
+    "uncertainty": null,
+    "external_reference": null
+  },
+  "position_uncertainty_pixels": 1.5,
+  "supersedes_revision_id": null
+}

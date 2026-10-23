@@ -1,0 +1,222 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="960" viewBox="0 0 1440 960" role="img" aria-labelledby="title desc">
+  <title id="title">Reconstellate Source Profile Workspace — normal layout</title>
+  <desc id="desc">Desktop wireframe with classic menu bar, toolbar, project navigator, source-profile canvas, inspector, results area, and status bar.</desc>
+  <defs>
+    <style>
+      .bg { fill: #f2f4f7; }
+      .surface { fill: #ffffff; }
+      .panel { fill: #fbfcfe; }
+      .canvas { fill: #e9edf2; }
+      .border { stroke: #d6dce5; stroke-width: 1; }
+      .divider { stroke: #e6eaf0; stroke-width: 1; }
+      .text { fill: #172033; font-family: "Segoe UI", Arial, sans-serif; }
+      .muted { fill: #627089; font-family: "Segoe UI", Arial, sans-serif; }
+      .label { fill: #3e4a61; font-family: "Segoe UI", Arial, sans-serif; font-size: 11px; font-weight: 600; letter-spacing: .5px; }
+      .title { fill: #172033; font-family: "Segoe UI", Arial, sans-serif; font-size: 15px; font-weight: 600; }
+      .body { fill: #172033; font-family: "Segoe UI", Arial, sans-serif; font-size: 12px; }
+      .small { fill: #627089; font-family: "Segoe UI", Arial, sans-serif; font-size: 11px; }
+      .menu { fill: #25324a; font-family: "Segoe UI", Arial, sans-serif; font-size: 13px; }
+      .buttonText { fill: #20304a; font-family: "Segoe UI", Arial, sans-serif; font-size: 12px; font-weight: 600; }
+      .buttonPrimary { fill: #2068cf; }
+      .primaryText { fill: #ffffff; font-family: "Segoe UI", Arial, sans-serif; font-size: 12px; font-weight: 600; }
+      .chip { fill: #ecf2fb; }
+      .active { fill: #dbeafe; }
+      .success { fill: #157347; }
+      .warning { fill: #a65a00; }
+      .roi { fill: #2563eb; fill-opacity: .10; stroke: #2563eb; stroke-width: 2; }
+      .scale { fill: none; stroke: #7c3aed; stroke-width: 2; stroke-dasharray: 6 4; }
+      .candidate { fill: none; stroke: #c47a00; stroke-width: 2.5; }
+      .accepted { fill: none; stroke: #17834d; stroke-width: 2.5; }
+    </style>
+    <pattern id="hatch" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(35)">
+      <line x1="0" y1="0" x2="0" y2="10" stroke="#c4cad3" stroke-width="1"/>
+    </pattern>
+  </defs>
+
+  <rect class="bg" width="1440" height="960"/>
+  <rect class="surface" x="16" y="16" width="1408" height="928" rx="8"/>
+  <rect class="border" x="16.5" y="16.5" width="1407" height="927" rx="7" fill="none"/>
+
+  <!-- Menu bar -->
+  <rect class="surface" x="17" y="17" width="1406" height="42" rx="8"/>
+  <text class="menu" x="38" y="43">Project</text>
+  <text class="menu" x="102" y="43">Edit</text>
+  <text class="menu" x="147" y="43">View</text>
+  <text class="menu" x="200" y="43">Workspace</text>
+  <text class="menu" x="292" y="43">Tools</text>
+  <text class="menu" x="350" y="43">Help</text>
+  <line class="divider" x1="17" y1="59.5" x2="1423" y2="59.5"/>
+
+  <!-- Toolbar -->
+  <rect class="panel" x="17" y="60" width="1406" height="52"/>
+  <rect x="35" y="72" width="78" height="28" rx="4" fill="#ffffff" stroke="#ccd4df"/>
+  <text class="buttonText" x="51" y="90">＋ New</text>
+  <rect x="121" y="72" width="80" height="28" rx="4" fill="#ffffff" stroke="#ccd4df"/>
+  <text class="buttonText" x="137" y="90">Open</text>
+  <rect x="210" y="72" width="128" height="28" rx="4" fill="#ffffff" stroke="#ccd4df"/>
+  <text class="buttonText" x="226" y="90">Register source</text>
+  <line class="divider" x1="357" y1="70" x2="357" y2="102"/>
+  <rect x="375" y="72" width="196" height="28" rx="4" fill="#ffffff" stroke="#ccd4df"/>
+  <text class="buttonText" x="391" y="90">Source Profile</text>
+  <text class="muted" x="548" y="90" font-size="10">▾</text>
+  <rect x="588" y="72" width="96" height="28" rx="4" fill="#ffffff" stroke="#ccd4df"/>
+  <text class="buttonText" x="604" y="90">Panels ▾</text>
+  <rect x="1228" y="72" width="160" height="28" rx="4" fill="#ffffff" stroke="#ccd4df"/>
+  <text class="buttonText" x="1245" y="90">Reveal in workspace</text>
+  <line class="divider" x1="17" y1="112.5" x2="1423" y2="112.5"/>
+
+  <!-- Navigator -->
+  <rect class="panel" x="17" y="113" width="260" height="735"/>
+  <line class="divider" x1="277.5" y1="113" x2="277.5" y2="848"/>
+  <text class="label" x="37" y="140">PROJECT NAVIGATOR</text>
+  <rect x="35" y="154" width="224" height="28" rx="4" fill="#ffffff" stroke="#d6dce5"/>
+  <text class="small" x="47" y="172">⌕  Search project</text>
+  <text class="body" x="37" y="211">⌄  Sources</text>
+  <text class="body" x="53" y="235">⌄  publication-page-01.pdf</text>
+  <text class="small" x="69" y="253">Page 12 · available</text>
+  <rect class="active" x="48" y="263" width="205" height="27" rx="4"/>
+  <text class="body" x="61" y="281">◉  rim section</text>
+  <text class="small" x="75" y="300">Profile ROI · calibrated</text>
+  <text class="body" x="61" y="327">○  base section</text>
+  <text class="body" x="61" y="351">╱  50 mm scale bar</text>
+  <text class="body" x="61" y="375">⌁  50 mm / 312 px</text>
+  <text class="body" x="61" y="399">✧  candidate-01</text>
+  <line class="divider" x1="36" y1="420" x2="258" y2="420"/>
+  <text class="body" x="37" y="449">⌄  Profiles</text>
+  <text class="body" x="53" y="474">✓  rim-section-v1</text>
+  <text class="body" x="37" y="518">›  Assemblies</text>
+  <text class="body" x="37" y="543">›  Hypotheses</text>
+  <text class="body" x="37" y="568">›  Library collections</text>
+  <text class="body" x="37" y="593">›  Runs</text>
+
+  <!-- Workspace main -->
+  <rect class="surface" x="278" y="113" width="805" height="735"/>
+  <text class="title" x="302" y="141">Source Profile</text>
+  <text class="small" x="302" y="161">Source evidence  /  publication-page-01.pdf  /  Page 12</text>
+  <circle cx="870" cy="138" r="5" fill="#1b8a58"/>
+  <text class="small" x="881" y="142">Available</text>
+  <text class="small" x="950" y="142">2 profile ROIs</text>
+  <text class="small" x="950" y="160">calibration valid</text>
+  <line class="divider" x1="278" y1="177.5" x2="1083" y2="177.5"/>
+
+  <!-- Workflow strip -->
+  <rect class="panel" x="278" y="178" width="805" height="52"/>
+  <line x1="350" y1="204" x2="977" y2="204" stroke="#c7d1df" stroke-width="2"/>
+  <circle cx="350" cy="204" r="9" fill="#17834d"/>
+  <circle cx="475" cy="204" r="9" fill="#17834d"/>
+  <circle cx="600" cy="204" r="9" fill="#17834d"/>
+  <circle cx="725" cy="204" r="9" fill="#2068cf"/>
+  <circle cx="850" cy="204" r="9" fill="#ffffff" stroke="#aab6c6" stroke-width="2"/>
+  <circle cx="977" cy="204" r="9" fill="#ffffff" stroke="#aab6c6" stroke-width="2"/>
+  <text class="small" x="329" y="222">Source</text>
+  <text class="small" x="449" y="222">Regions</text>
+  <text class="small" x="563" y="222">Calibration</text>
+  <text class="small" x="691" y="222">Digitisation</text>
+  <text class="small" x="831" y="222">Review</text>
+  <text class="small" x="934" y="222">Accepted</text>
+  <line class="divider" x1="278" y1="230.5" x2="1083" y2="230.5"/>
+
+  <!-- Page controls -->
+  <rect class="surface" x="278" y="231" width="805" height="40"/>
+  <text class="small" x="302" y="255">Page 12 of 24</text>
+  <rect x="400" y="241" width="26" height="22" rx="3" fill="#ffffff" stroke="#d6dce5"/>
+  <text class="buttonText" x="408" y="257">‹</text>
+  <rect x="432" y="241" width="26" height="22" rx="3" fill="#ffffff" stroke="#d6dce5"/>
+  <text class="buttonText" x="440" y="257">›</text>
+  <text class="small" x="494" y="255">125% ▾</text>
+  <text class="small" x="563" y="255">Fit page</text>
+  <rect class="chip" x="638" y="240" width="89" height="24" rx="12"/>
+  <text class="buttonText" x="653" y="256">Layers · 3</text>
+  <line class="divider" x1="278" y1="270.5" x2="1083" y2="270.5"/>
+
+  <!-- Canvas tools -->
+  <rect class="panel" x="278" y="271" width="48" height="577"/>
+  <rect class="active" x="286" y="288" width="32" height="32" rx="4"/>
+  <text class="buttonText" x="297" y="309">↖</text>
+  <rect x="286" y="330" width="32" height="32" rx="4" fill="#ffffff" stroke="#d6dce5"/>
+  <text class="buttonText" x="296" y="351">✥</text>
+  <rect x="286" y="372" width="32" height="32" rx="4" fill="#ffffff" stroke="#d6dce5"/>
+  <text class="buttonText" x="297" y="393">□</text>
+  <rect x="286" y="414" width="32" height="32" rx="4" fill="#ffffff" stroke="#d6dce5"/>
+  <text class="buttonText" x="297" y="435">▱</text>
+  <rect x="286" y="456" width="32" height="32" rx="4" fill="#ffffff" stroke="#d6dce5"/>
+  <text class="buttonText" x="296" y="477">╱</text>
+  <rect x="286" y="498" width="32" height="32" rx="4" fill="#ffffff" stroke="#d6dce5"/>
+  <text class="buttonText" x="298" y="519">•</text>
+
+  <!-- Evidence canvas -->
+  <rect class="canvas" x="326" y="271" width="757" height="577"/>
+  <rect x="424" y="297" width="548" height="520" fill="#ffffff" stroke="#cfd6df"/>
+  <text class="small" x="450" y="326">Plate 12 · profile drawings and scale bar</text>
+  <rect x="465" y="365" width="190" height="185" fill="url(#hatch)" opacity=".45"/>
+  <path d="M500 506 C535 457 568 444 607 410 C627 392 639 372 646 350" fill="none" stroke="#4d596d" stroke-width="2"/>
+  <path d="M532 520 C574 478 611 467 638 431 C655 409 667 384 670 365" fill="none" stroke="#4d596d" stroke-width="2"/>
+  <path d="M710 558 C748 521 791 510 828 480 C855 458 869 428 878 390" fill="none" stroke="#4d596d" stroke-width="2"/>
+  <path d="M735 569 C766 541 803 531 835 497 C862 469 881 436 889 403" fill="none" stroke="#4d596d" stroke-width="2"/>
+  <text class="small" x="493" y="570">Rim profile</text>
+  <text class="small" x="737" y="588">Base profile</text>
+  <line x1="772" y1="717" x2="892" y2="717" stroke="#3e4a61" stroke-width="3"/>
+  <line x1="772" y1="711" x2="772" y2="723" stroke="#3e4a61" stroke-width="2"/>
+  <line x1="892" y1="711" x2="892" y2="723" stroke="#3e4a61" stroke-width="2"/>
+  <text class="small" x="807" y="738">50 mm</text>
+  <rect class="roi" x="478" y="348" width="185" height="208" rx="2"/>
+  <rect class="roi" x="697" y="375" width="208" height="206" rx="2" opacity=".55"/>
+  <rect class="scale" x="754" y="690" width="156" height="60" rx="2"/>
+  <path class="candidate" d="M506 508 C541 460 576 449 610 414 C628 396 641 377 647 357"/>
+  <path class="accepted" d="M536 521 C575 480 611 470 639 433 C656 411 668 386 672 367"/>
+  <rect x="478" y="328" width="100" height="20" rx="3" fill="#2563eb"/>
+  <text x="487" y="342" fill="#ffffff" font-family="Segoe UI, Arial, sans-serif" font-size="10" font-weight="600">ROI-04 · rim</text>
+  <rect x="697" y="355" width="104" height="20" rx="3" fill="#6b7280"/>
+  <text x="707" y="369" fill="#ffffff" font-family="Segoe UI, Arial, sans-serif" font-size="10" font-weight="600">ROI-05 · base</text>
+  <rect x="764" y="755" width="176" height="38" rx="4" fill="#ffffff" stroke="#d6dce5"/>
+  <path d="M780 773 L798 773" class="candidate"/>
+  <text class="small" x="805" y="777">Automatic candidate · 01</text>
+  <path d="M780 786 L798 786" class="accepted"/>
+  <text class="small" x="805" y="790">Accepted profile · v1</text>
+
+  <!-- Inspector -->
+  <rect class="panel" x="1083" y="113" width="340" height="735"/>
+  <line class="divider" x1="1083.5" y1="113" x2="1083.5" y2="848"/>
+  <text class="label" x="1107" y="140">INSPECTOR</text>
+  <text class="title" x="1107" y="172">Profile ROI</text>
+  <text class="small" x="1107" y="192">rim section · ROI-04</text>
+  <rect x="1107" y="206" width="95" height="23" rx="12" fill="#e5f6ec"/>
+  <text x="1120" y="222" fill="#157347" font-family="Segoe UI, Arial, sans-serif" font-size="11" font-weight="600">Calibrated</text>
+  <line class="divider" x1="1107" y1="246" x2="1398" y2="246"/>
+  <text class="label" x="1107" y="271">IDENTITY &amp; STATUS</text>
+  <text class="small" x="1107" y="292">Source</text><text class="body" x="1202" y="292">publication-page-01</text>
+  <text class="small" x="1107" y="314">Page</text><text class="body" x="1202" y="314">12</text>
+  <text class="small" x="1107" y="336">Bounds</text><text class="body" x="1202" y="336">548 × 620 px</text>
+  <text class="label" x="1107" y="373">CALIBRATION</text>
+  <text class="small" x="1107" y="395">Scale</text><text class="body" x="1202" y="395">50 mm / 312 px</text>
+  <text class="small" x="1107" y="417">Resolution</text><text class="body" x="1202" y="417">0.1603 mm / px</text>
+  <text class="label" x="1107" y="454">VALIDATION</text>
+  <text x="1107" y="476" fill="#157347" font-family="Segoe UI, Arial, sans-serif" font-size="12">●  Ready for digitisation</text>
+  <text class="label" x="1107" y="514">DEPENDENCIES</text>
+  <text class="small" x="1107" y="536">1 candidate · no stale results</text>
+  <text class="label" x="1107" y="574">PROVENANCE</text>
+  <text class="small" x="1107" y="596">Source evidence · Page 12</text>
+  <rect class="buttonPrimary" x="1107" y="630" width="194" height="32" rx="4"/>
+  <text class="primaryText" x="1130" y="651">Run digitisation</text>
+  <rect x="1107" y="674" width="160" height="30" rx="4" fill="#ffffff" stroke="#ccd4df"/>
+  <text class="buttonText" x="1123" y="694">Reveal on canvas</text>
+  <text class="buttonText" x="1107" y="738">Advanced details  ›</text>
+
+  <!-- Results area and status bar -->
+  <rect class="panel" x="17" y="848" width="1406" height="56"/>
+  <line class="divider" x1="17" y1="848.5" x2="1423" y2="848.5"/>
+  <text class="buttonText" x="37" y="874">Operations (0)</text>
+  <text class="buttonText" x="145" y="874">Results (1)</text>
+  <text class="buttonText" x="234" y="874">Warnings (0)</text>
+  <text class="buttonText" x="336" y="874">Logs</text>
+  <text class="buttonText" x="388" y="874">Reproducibility</text>
+  <text class="small" x="1031" y="874">Collapsed — expand on request</text>
+  <line class="divider" x1="17" y1="904.5" x2="1423" y2="904.5"/>
+  <rect class="surface" x="17" y="905" width="1406" height="38" rx="0 0 8 8"/>
+  <text class="small" x="37" y="929">Project: Field notebook</text>
+  <text class="small" x="215" y="929">Source: available</text>
+  <text class="small" x="350" y="929">50 mm / 312 px</text>
+  <text class="small" x="480" y="929">ROI-04</text>
+  <text class="small" x="550" y="929">No jobs</text>
+  <text class="small" x="1294" y="929">Select tool</text>
+</svg>

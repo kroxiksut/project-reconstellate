@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="820" viewBox="0 0 1200 820" role="img" aria-labelledby="title desc">
+  <title id="title">Назначение масштабов рисункам на одном листе</title>
+  <desc id="desc">Диалог показывает смешанный случай: у двух сосудов собственные масштабы, а ещё два используют один общий масштаб. Связи задаются явно.</desc>
+  <defs>
+    <style>
+      .bg{fill:#e7ebf0}.behind{fill:#f7f9fb}.dialog{fill:#fff}.line{stroke:#d6dde7;stroke-width:1}.input{fill:#fff;stroke:#b9c4d2;stroke-width:1}.soft{fill:#f3f6fa}.paper{fill:#fffdf8;stroke:#c8c2b8}.primary{fill:#1769d2}.blue{fill:#e8f1ff;stroke:#1769d2}.green{fill:#e7f6ee;stroke:#188654}.t{font-family:"Segoe UI",Arial,sans-serif;fill:#182237}.h1{font-size:22px;font-weight:600}.h2{font-size:14px;font-weight:600}.body{font-size:13px}.small{font-size:11px;fill:#68768d}.label{font-size:11px;font-weight:600;fill:#526077}.button{font-size:12px;font-weight:600}.white{fill:#fff}.ink{fill:none;stroke:#4c5562;stroke-width:2}.link{fill:none;stroke:#188654;stroke-width:2;stroke-dasharray:5 4}
+    </style>
+    <filter id="shadow" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="12" stdDeviation="18" flood-color="#334155" flood-opacity=".25"/></filter>
+  </defs>
+  <rect class="bg" width="1200" height="820"/><rect class="behind" x="18" y="18" width="1164" height="784" rx="8"/><rect x="18" y="18" width="1164" height="784" rx="8" fill="#182237" opacity=".22"/>
+  <rect class="dialog" x="102" y="58" width="996" height="704" rx="8" filter="url(#shadow)"/>
+  <text class="t h1" x="138" y="104">Назначить масштабы рисункам</text><text class="t small" x="138" y="128">Лист: керамика-лист-07.png · связи можно изменить до запуска оцифровки</text><text class="t body" x="1056" y="104">×</text><line class="line" x1="102" y1="148" x2="1098" y2="148"/>
+
+  <!-- Sheet overview -->
+  <text class="t label" x="138" y="180">ОБЛАСТИ НА ЛИСТЕ</text><rect class="paper" x="138" y="196" width="390" height="438"/>
+  <rect class="blue" x="164" y="222" width="142" height="142" rx="4"/><text class="t small" x="174" y="241">Сосуд 1</text><path class="ink" d="M201 258 C192 281 197 318 215 343 L260 343 C277 316 281 281 271 258 Z M236 258 L236 343"/>
+  <rect class="green" x="176" y="324" width="118" height="26" rx="3"/><text class="t small" x="187" y="341">Масштаб A · 6 см</text>
+  <rect class="blue" x="334" y="222" width="142" height="142" rx="4"/><text class="t small" x="344" y="241">Сосуд 2</text><path class="ink" d="M371 258 C362 281 367 318 385 343 L430 343 C447 316 451 281 441 258 Z M406 258 L406 343"/>
+  <rect class="green" x="346" y="324" width="118" height="26" rx="3"/><text class="t small" x="357" y="341">Масштаб B · 5 см</text>
+  <rect class="blue" x="164" y="388" width="142" height="142" rx="4"/><text class="t small" x="174" y="407">Сосуд 3</text><path class="ink" d="M201 424 C192 447 197 484 215 509 L260 509 C277 482 281 447 271 424 Z M236 424 L236 509"/>
+  <rect class="blue" x="334" y="388" width="142" height="142" rx="4"/><text class="t small" x="344" y="407">Сосуд 4</text><path class="ink" d="M371 424 C362 447 367 484 385 509 L430 509 C447 482 451 447 441 424 Z M406 424 L406 509"/>
+  <rect class="green" x="238" y="559" width="190" height="34" rx="3"/><text class="t body" x="260" y="581">Масштаб C · общий · 10 см</text>
+  <path class="link" d="M274 530 L274 559 M404 530 L404 559"/>
+  <text class="t small" x="164" y="616">Зелёная связь показывает, какой масштаб</text><text class="t small" x="164" y="631">используется для каждого рисунка.</text>
+
+  <!-- Assignment table -->
+  <text class="t label" x="564" y="180">ЯВНОЕ НАЗНАЧЕНИЕ</text>
+  <rect class="soft" x="564" y="196" width="498" height="66" rx="5"/><text class="t body" x="584" y="222">Масштаб не применяется ко всей странице автоматически.</text><text class="t small" x="584" y="244">Один масштаб можно назначить одному или нескольким рисункам.</text>
+  <text class="t label" x="580" y="298">РИСУНОК</text><text class="t label" x="744" y="298">ИСПОЛЬЗУЕМЫЙ МАСШТАБ</text><text class="t label" x="984" y="298">СТАТУС</text>
+  <line class="line" x1="564" y1="310" x2="1062" y2="310"/>
+  <text class="t body" x="580" y="346">Сосуд 1</text><rect class="input" x="728" y="324" width="232" height="34" rx="4"/><text class="t body" x="744" y="346">Масштаб A · 6 см</text><text class="t small" x="984" y="346">собственный</text>
+  <text class="t body" x="580" y="398">Сосуд 2</text><rect class="input" x="728" y="376" width="232" height="34" rx="4"/><text class="t body" x="744" y="398">Масштаб B · 5 см</text><text class="t small" x="984" y="398">собственный</text>
+  <text class="t body" x="580" y="450">Сосуд 3</text><rect class="input" x="728" y="428" width="232" height="34" rx="4"/><text class="t body" x="744" y="450">Масштаб C · 10 см</text><text class="t small" x="984" y="450">общий</text>
+  <text class="t body" x="580" y="502">Сосуд 4</text><rect class="input" x="728" y="480" width="232" height="34" rx="4"/><text class="t body" x="744" y="502">Масштаб C · 10 см</text><text class="t small" x="984" y="502">общий</text>
+  <line class="line" x1="564" y1="534" x2="1062" y2="534"/>
+  <text class="t h2" x="580" y="568">4 рисунка назначены · конфликтов нет</text><text class="t small" x="580" y="590">Если масштаб не назначен, профиль остаётся в явно помеченном pixel-only режиме.</text>
+  <line class="line" x1="102" y1="680" x2="1098" y2="680"/>
+  <rect class="input" x="846" y="704" width="92" height="34" rx="4"/><text class="t button" x="869" y="726">Отмена</text><rect class="primary" x="950" y="704" width="112" height="34" rx="4"/><text class="t button white" x="970" y="726">Применить</text>
+</svg>

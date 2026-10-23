@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "id": "reference-v2-01",
+  "observed_profile_id": "observed-v2-01",
+  "profile": null,
+  "provenance": {
+    "method_id": "catalog.assign",
+    "implementation_id": "desktop",
+    "parent_ids": ["observed-v2-01"],
+    "implementation_version": "0.1.0",
+    "parameters": [],
+    "created_at": "2026-01-07T00:01:00+00:00",
+    "manual_history_id": null,
+    "uncertainty": null,
+    "external_reference": null
+  }
+}
