@@ -45,10 +45,20 @@ UI_METHODS = {
     "setWindowTitle",
 }
 PRESENTATION_CONSTRUCTORS = {
+    "ActiveOperationGuardRow",
+    "CandidateRow",
+    "CandidateSearchPresentation",
+    "ProjectCloseGuardPresentation",
+    "RecoveryQueuePresentation",
+    "ReferenceOrigin",
     "DesktopErrorPresentation",
+    "FitAlternativeRow",
+    "FitPair",
+    "FitPresentation",
     "InspectorPresentation",
     "OperationPresentation",
     "ResultPresentation",
+    "ScoreCell",
     "SourcePresentation",
     "WorkspaceCloseRequest",
 }
@@ -161,6 +171,9 @@ def test_desktop_ui_sinks_do_not_embed_translatable_literals() -> None:
                 indexes = (0,)
             elif name == "_show_error":
                 indexes = (0,)
+            elif name == "_replace_combo":
+                # The empty-entry label of a library filter is shown to the researcher.
+                indexes = (1,)
             elif name == "getText":
                 indexes = (1, 2)
             elif name in {"getExistingDirectory", "getOpenFileName"}:

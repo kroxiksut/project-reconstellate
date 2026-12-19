@@ -45,6 +45,7 @@ from reconstellate_desktop.shell.panels import (
 from reconstellate_desktop.shell.preferences import UiPreferences
 from reconstellate_desktop.shell.selection import SelectionContext, SelectionKind
 from reconstellate_desktop.source_profile_workspace import CanvasLayerId
+from reconstellate_services.operation_lifecycle import ProjectCloseChoice
 from reconstellate_services.source_workspace import (
     DuplicateExternalSourceError,
     SourceIdentityMismatchError,
@@ -333,6 +334,7 @@ def test_job_row_cancel_and_project_close_use_background_boundary(
         background,
         UiPreferences(),
     )
+    composition.close_guard_decider = lambda _presentation: ProjectCloseChoice.CLOSE_NOW
     window = create_main_window(composition)
     source_path = tmp_path / "source.png"
     source_path.write_bytes(b"inspection remains pending")

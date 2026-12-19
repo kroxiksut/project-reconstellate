@@ -368,6 +368,30 @@ class CombinedProfileWorkflowService:
         self._repository.append_combined_fit_attempt(cancelled, current.revision_id)
         return cancelled
 
+    def interrupt_attempt(self, attempt_id: EntityId) -> CombinedFitAttempt:
+        """Close an attempt its application abandoned; it never resumes by itself."""
+        current = self._require_attempt(attempt_id)
+        if current.status.terminal:
+            return current
+        return self._append_interrupted(current, self._clock())
+
+    def interrupt_abandoned(self, interrupted_at: datetime) -> tuple[CombinedFitAttempt, ...]:
+        """Close every attempt still queued or running, stamped with one reopen time."""
+        return tuple(
+            self._append_interrupted(attempt, interrupted_at)
+            for attempt in self._repository.list_combined_fit_attempts()
+            if not attempt.status.terminal
+        )
+
+    def _append_interrupted(
+        self, current: CombinedFitAttempt, interrupted_at: datetime
+    ) -> CombinedFitAttempt:
+        interrupted = self._next_attempt(
+            current, CombinedFitAttemptStatus.INTERRUPTED, updated_at=interrupted_at
+        )
+        self._repository.append_combined_fit_attempt(interrupted, current.revision_id)
+        return interrupted
+
     def fail_attempt(
         self, attempt_id: EntityId, error_code: str, diagnostics: str
     ) -> CombinedFitAttempt:
@@ -516,6 +540,7 @@ class CombinedProfileWorkflowService:
         result_id: EntityId | None = None,
         error_code: str | None = None,
         diagnostics: str | None = None,
+        updated_at: datetime | None = None,
     ) -> CombinedFitAttempt:
         return replace(
             current,
@@ -527,7 +552,7 @@ class CombinedProfileWorkflowService:
             result_id=result_id,
             error_code=error_code,
             diagnostics=diagnostics,
-            updated_at=self._clock(),
+            updated_at=updated_at or self._clock(),
         )
 
     def _require_placement(self, placement_id: EntityId):

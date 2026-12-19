@@ -16,6 +16,7 @@ from reconstellate_core.library_sources import ReferenceProfileSourceKind
 from reconstellate_core.profile_descriptors import (
     ContextConstraintMode,
     ProfileFeatureDescriptor,
+    ReferenceCandidateProjection,
     ReferenceCorpusQuery,
 )
 from reconstellate_core.profile_matching import (
@@ -30,7 +31,11 @@ from reconstellate_core.profile_matching import (
 )
 from reconstellate_core.provenance import Parameter, Provenance
 
-from reconstellate_services.reference_corpus import ReferenceCorpusService
+from reconstellate_services.reference_corpus import (
+    IndexedReference,
+    ProfileIndexService,
+    ReferenceCorpusService,
+)
 from reconstellate_services.repositories import ProfileRetrievalRepository
 
 
@@ -39,6 +44,24 @@ class ProfileRetrievalResult:
     request: ProfileRetrievalRequest
     attempt: ProfileRetrievalAttempt
     candidates: tuple[ProfileRetrievalCandidate, ...]
+
+
+@dataclass(frozen=True, slots=True)
+class PreparedProfileRetrieval:
+    """Frozen inputs of one running attempt; ``execute`` needs nothing but this value.
+
+    Everything here is loaded by ``prepare`` on the thread that owns the project
+    connection. ``execute`` works from this value alone, so it may run on a worker
+    thread, and the outcome is stored by ``complete`` or ``fail`` back on the owner
+    thread. ``result`` is set when nothing is left to run: the attempt already ended,
+    or loading its inputs failed.
+    """
+
+    request: ProfileRetrievalRequest
+    attempt: ProfileRetrievalAttempt
+    target: ProfileFeatureDescriptor | None = None
+    references: tuple[ReferenceCandidateProjection, ...] = ()
+    result: ProfileRetrievalResult | None = None
 
 
 class ProfileEligibilityMode(StrEnum):
@@ -183,16 +206,35 @@ class ProfileRetrievalService:
         return request
 
     def run(self, request_id: EntityId) -> ProfileRetrievalResult:
-        request = self._repository.get_retrieval_request(request_id)
-        if request is None:
-            raise ValueError("Profile retrieval request does not exist")
+        """Prepare, execute and complete on the calling thread."""
+        prepared = self.prepare(request_id)
+        if prepared.result is not None:
+            return prepared.result
+        try:
+            candidates = self.execute(prepared)
+            return self.complete(prepared, candidates)
+        except Exception as error:
+            return self.fail(prepared, error)
+
+    def outcome(self, request_id: EntityId) -> ProfileRetrievalResult:
+        """The attempt's current state and candidates; nothing is run or written."""
+        request = self._request(request_id)
+        attempt = self._repository.get_retrieval_attempt_for_request(request.id)
+        if attempt is None:
+            raise ValueError("Profile retrieval attempt does not exist")
+        return self._result(request, attempt)
+
+    def prepare(self, request_id: EntityId) -> PreparedProfileRetrieval:
+        """Load the frozen inputs and mark the attempt running, or report how it ended.
+
+        Called on the thread that owns the project connection. A finished attempt is
+        returned as it is, and a failure while loading its inputs ends the attempt as
+        failed exactly as a plain run would.
+        """
+        request = self._request(request_id)
         attempt = self._repository.get_retrieval_attempt_for_request(request.id)
         if attempt is not None and attempt.status.terminal:
-            return ProfileRetrievalResult(
-                request,
-                attempt,
-                self._repository.list_retrieval_candidates(attempt.id),
-            )
+            return PreparedProfileRetrieval(request, attempt, result=self._result(request, attempt))
         if attempt is None:
             attempt = ProfileRetrievalAttempt(
                 id=self._id_factory(),
@@ -211,32 +253,111 @@ class ProfileRetrievalService:
             self._repository.append_retrieval_attempt(running, attempt.revision_id)
             attempt = running
         try:
-            candidates = self._retrieve(request, attempt)
-            status = (
-                RetrievalAttemptStatus.COMPLETED_WITH_CANDIDATES
-                if candidates
-                else RetrievalAttemptStatus.COMPLETED_NO_CANDIDATES
-            )
-            completed = self._next_attempt(
-                attempt,
-                status,
-                candidate_ids=tuple(candidate.id for candidate in candidates),
-            )
-            self._repository.complete_retrieval(
-                completed,
-                candidates,
-                attempt.revision_id,
-            )
-            return ProfileRetrievalResult(request, completed, candidates)
+            target = self._repository.get_profile_descriptor(request.target_descriptor_id)
+            if target is None:
+                raise ValueError("Frozen target descriptor is unavailable")
+            references = self._corpus.query(self._query(request))
         except Exception as error:
-            failed = self._next_attempt(
-                attempt,
-                RetrievalAttemptStatus.FAILED,
-                error_code=type(error).__name__,
-                diagnostics=str(error).strip() or "Retrieval backend failed without details",
+            return PreparedProfileRetrieval(
+                request, attempt, result=self._record_failure(request, attempt, error)
             )
+        return PreparedProfileRetrieval(request, attempt, target, references)
+
+    def execute(self, prepared: PreparedProfileRetrieval) -> tuple[ProfileRetrievalCandidate, ...]:
+        """Rank the frozen references; pure computation, safe on a worker thread."""
+        if prepared.result is not None or prepared.target is None:
+            raise ValueError("A finished retrieval attempt has nothing to execute")
+        return self._rank(prepared.request, prepared.attempt, prepared.target, prepared.references)
+
+    def complete(
+        self,
+        prepared: PreparedProfileRetrieval,
+        candidates: tuple[ProfileRetrievalCandidate, ...],
+    ) -> ProfileRetrievalResult:
+        """Store the terminal attempt with its ranked candidates on the owner thread.
+
+        When the attempt was cancelled or interrupted while the worker was busy, the
+        stored state wins and the late ranking is discarded.
+        """
+        attempt = prepared.attempt
+        status = (
+            RetrievalAttemptStatus.COMPLETED_WITH_CANDIDATES
+            if candidates
+            else RetrievalAttemptStatus.COMPLETED_NO_CANDIDATES
+        )
+        completed = self._next_attempt(
+            attempt, status, candidate_ids=tuple(candidate.id for candidate in candidates)
+        )
+        try:
+            self._repository.complete_retrieval(completed, candidates, attempt.revision_id)
+        except RuntimeError:
+            return self._superseded(prepared.request, attempt)
+        return ProfileRetrievalResult(prepared.request, completed, candidates)
+
+    def fail(self, prepared: PreparedProfileRetrieval, error: Exception) -> ProfileRetrievalResult:
+        """Record a backend failure on the owner thread; a closed attempt stays as it is."""
+        return self._record_failure(prepared.request, prepared.attempt, error)
+
+    def _request(self, request_id: EntityId) -> ProfileRetrievalRequest:
+        request = self._repository.get_retrieval_request(request_id)
+        if request is None:
+            raise ValueError("Profile retrieval request does not exist")
+        return request
+
+    def _result(
+        self, request: ProfileRetrievalRequest, attempt: ProfileRetrievalAttempt
+    ) -> ProfileRetrievalResult:
+        return ProfileRetrievalResult(
+            request, attempt, self._repository.list_retrieval_candidates(attempt.id)
+        )
+
+    def _record_failure(
+        self,
+        request: ProfileRetrievalRequest,
+        attempt: ProfileRetrievalAttempt,
+        error: Exception,
+    ) -> ProfileRetrievalResult:
+        failed = self._next_attempt(
+            attempt,
+            RetrievalAttemptStatus.FAILED,
+            error_code=type(error).__name__,
+            diagnostics=str(error).strip() or "Retrieval backend failed without details",
+        )
+        try:
             self._repository.append_retrieval_attempt(failed, attempt.revision_id)
-            return ProfileRetrievalResult(request, failed, ())
+        except RuntimeError:
+            return self._superseded(request, attempt)
+        return ProfileRetrievalResult(request, failed, ())
+
+    def _superseded(
+        self, request: ProfileRetrievalRequest, attempt: ProfileRetrievalAttempt
+    ) -> ProfileRetrievalResult:
+        """Return what is stored after the repository refused a write from a busy worker."""
+        current = self._repository.get_retrieval_attempt(attempt.id)
+        if (
+            current is None
+            or not current.status.terminal
+            or current.revision_id == attempt.revision_id
+        ):
+            raise
+        return self._result(request, current)
+
+    @staticmethod
+    def _query(request: ProfileRetrievalRequest) -> ReferenceCorpusQuery:
+        context = request.search_context
+        scope = request.corpus_scope
+        return ReferenceCorpusQuery(
+            source_kinds=frozenset(scope.source_kinds),
+            source_namespaces=frozenset(scope.source_namespaces),
+            required_tags=frozenset(scope.required_tags),
+            subject_ids=frozenset(scope.subject_ids),
+            culture_concept_ids=frozenset(context.culture_concept_ids),
+            chronological_overlap=context.chronological_interval,
+            geographic_radius=context.geographic_radius,
+            descriptor_name=request.descriptor_name,
+            descriptor_version=request.descriptor_version,
+            context_mode=context.mode,
+        )
 
     def cancel(self, request_id: EntityId) -> ProfileRetrievalResult:
         request = self._repository.get_retrieval_request(request_id)
@@ -266,30 +387,43 @@ class ProfileRetrievalService:
         self._repository.append_retrieval_attempt(cancelled, attempt.revision_id)
         return ProfileRetrievalResult(request, cancelled, ())
 
-    def _retrieve(
+    def interrupt(self, request_id: EntityId) -> ProfileRetrievalAttempt:
+        """Close an attempt its application abandoned; it never resumes by itself."""
+        request = self._repository.get_retrieval_request(request_id)
+        if request is None:
+            raise ValueError("Profile retrieval request does not exist")
+        attempt = self._repository.get_retrieval_attempt_for_request(request.id)
+        if attempt is None:
+            raise ValueError("Profile retrieval attempt does not exist")
+        if attempt.status.terminal:
+            return attempt
+        return self._append_interrupted(attempt, self._clock())
+
+    def interrupt_abandoned(self, interrupted_at: datetime) -> tuple[ProfileRetrievalAttempt, ...]:
+        """Close every attempt still queued or running, stamped with one reopen time."""
+        return tuple(
+            self._append_interrupted(attempt, interrupted_at)
+            for attempt in self._repository.list_retrieval_attempts()
+            if not attempt.status.terminal
+        )
+
+    def _append_interrupted(
+        self, attempt: ProfileRetrievalAttempt, interrupted_at: datetime
+    ) -> ProfileRetrievalAttempt:
+        interrupted = self._next_attempt(
+            attempt, RetrievalAttemptStatus.INTERRUPTED, updated_at=interrupted_at
+        )
+        self._repository.append_retrieval_attempt(interrupted, attempt.revision_id)
+        return interrupted
+
+    def _rank(
         self,
         request: ProfileRetrievalRequest,
         attempt: ProfileRetrievalAttempt,
+        target: ProfileFeatureDescriptor,
+        projections: tuple[ReferenceCandidateProjection, ...],
     ) -> tuple[ProfileRetrievalCandidate, ...]:
-        target = self._repository.get_profile_descriptor(request.target_descriptor_id)
-        if target is None:
-            raise ValueError("Frozen target descriptor is unavailable")
         context = request.search_context
-        scope = request.corpus_scope
-        projections = self._corpus.query(
-            ReferenceCorpusQuery(
-                source_kinds=frozenset(scope.source_kinds),
-                source_namespaces=frozenset(scope.source_namespaces),
-                required_tags=frozenset(scope.required_tags),
-                subject_ids=frozenset(scope.subject_ids),
-                culture_concept_ids=frozenset(context.culture_concept_ids),
-                chronological_overlap=context.chronological_interval,
-                geographic_radius=context.geographic_radius,
-                descriptor_name=request.descriptor_name,
-                descriptor_version=request.descriptor_version,
-                context_mode=context.mode,
-            )
-        )
         weights = {weight.name: weight.value for weight in context.weights}
         drafts = []
         for projection in projections:
@@ -355,6 +489,7 @@ class ProfileRetrievalService:
         candidate_ids: tuple[EntityId, ...] = (),
         error_code: str | None = None,
         diagnostics: str | None = None,
+        updated_at: datetime | None = None,
     ) -> ProfileRetrievalAttempt:
         return replace(
             current,
@@ -363,7 +498,7 @@ class ProfileRetrievalService:
             supersedes_revision_id=current.revision_id,
             status=status,
             candidate_ids=candidate_ids,
-            updated_at=self._clock(),
+            updated_at=updated_at or self._clock(),
             error_code=error_code,
             diagnostics=diagnostics,
         )
@@ -398,3 +533,56 @@ class ProfileRetrievalService:
             )
             == proposed
         )
+
+
+@dataclass(frozen=True, slots=True)
+class StartedCandidateSearch:
+    """A prepared attempt together with the reference records the index pass could not describe."""
+
+    prepared: PreparedProfileRetrieval
+    unindexed: tuple[IndexedReference, ...]
+
+
+class CandidateSearchService:
+    """Start a candidate search the same way from every adapter.
+
+    A search ranks what the index holds. Indexing what is missing is part of starting
+    the search, not of the adapter: a plain retrieval over a corpus that was never
+    indexed ends with "no candidates" although nothing was ever compared. A reference
+    record the backend cannot describe is returned to the caller, never dropped.
+    """
+
+    def __init__(self, retrieval: ProfileRetrievalService, index: ProfileIndexService) -> None:
+        self._retrieval = retrieval
+        self._index = index
+
+    def start(
+        self,
+        target_profile_id: EntityId,
+        *,
+        idempotency_key: str,
+        actor_id: str,
+        source_namespaces: tuple[str, ...] = (),
+        required_tags: tuple[str, ...] = (),
+    ) -> StartedCandidateSearch:
+        """Index what is missing, freeze the request and prepare its attempt.
+
+        Called on the thread that owns the project connection: like ``prepare`` this
+        writes and never ranks.
+        """
+
+        unindexed = tuple(
+            entry for entry in self._index.ensure_references() if entry.descriptor is None
+        )
+        descriptor = self._index.ensure_accepted(target_profile_id)
+        request = self._retrieval.create_request(
+            target_profile_id,
+            descriptor.id,
+            descriptor_name=self._index.descriptor_name,
+            descriptor_version=self._index.descriptor_version,
+            idempotency_key=idempotency_key,
+            actor_id=actor_id,
+            source_namespaces=source_namespaces,
+            required_tags=required_tags,
+        )
+        return StartedCandidateSearch(self._retrieval.prepare(request.id), unindexed)

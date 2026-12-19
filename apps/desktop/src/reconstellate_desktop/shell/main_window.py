@@ -21,9 +21,19 @@ from PySide6.QtWidgets import (
 )
 from reconstellate_core.identifiers import EntityId
 from reconstellate_core.sources import ExternalSource
+from reconstellate_services.operation_lifecycle import (
+    ProjectCloseChoice,
+    plan_project_close,
+    project_recovery,
+)
 
 from reconstellate_desktop.localization import tr
 from reconstellate_desktop.shell.actions import ActionContext
+from reconstellate_desktop.shell.close_guard import (
+    ProjectCloseGuardDialog,
+    ProjectCloseGuardPresentation,
+    present_project_close,
+)
 from reconstellate_desktop.shell.config import (
     INSPECTOR_OBJECT_NAME,
     JOB_STATUS_OBJECT_NAME,
@@ -54,12 +64,14 @@ from reconstellate_desktop.shell.project_session import (
     ProjectSessionState,
     ProjectSummary,
 )
+from reconstellate_desktop.shell.recovery_queue import present_recovery
 from reconstellate_desktop.shell.selection import SelectionContext, SelectionKind
 from reconstellate_desktop.shell.source_presentation import source_dialog_filter
 from reconstellate_desktop.shell.workspaces import (
     EntityChangeViewPort,
     EntityRefreshViewPort,
     NavigationRequestViewPort,
+    OperationQueueViewPort,
     ProfileLibraryViewPort,
     SourceWorkspaceViewPort,
     WorkspaceCloseDecision,
@@ -92,6 +104,7 @@ class ReconstellateMainWindow(QMainWindow):
         self._entity_refresh_views: dict[int, EntityRefreshViewPort] = {}
         self._restored_workspace_views: set[int] = set()
         self._library_views: set[int] = set()
+        self._operation_queue_views: dict[int, OperationQueueViewPort] = {}
         self._active_job_ids: set[str] = set()
         self._tearing_down_project = False
         self._error_presenter = ErrorPresenter()
@@ -186,6 +199,8 @@ class ReconstellateMainWindow(QMainWindow):
             return True
         if not self._workspace_host.resolve_close(reason, self._decide_workspace_close):
             return False
+        if not self._resolve_active_operations():
+            return False
         self._save_project_view()
         self._cancel_all_operations()
         self._tearing_down_project = True
@@ -194,7 +209,9 @@ class ReconstellateMainWindow(QMainWindow):
         self._workspace_host.bind_project(None)
         self._source_widget = None
         self._library_widget = None
+        self._operation_queue_views.clear()
         self._navigator.clear_project()
+        self._operations.clear_project()
         self._session.close()
         self._session = None
         self._set_no_project_state()
@@ -325,13 +342,15 @@ class ReconstellateMainWindow(QMainWindow):
             self._composition.actions.bind(descriptor.id, handler)
             action = QAction(descriptor.text, self)
             action.setObjectName(descriptor.id)
+            action.setCheckable(descriptor.checkable)
             if descriptor.shortcut:
                 action.setShortcut(descriptor.shortcut)
                 action.setShortcutContext(Qt.ShortcutContext.WindowShortcut)
             action.triggered.connect(
                 lambda _checked=False, action_id=descriptor.id: self._invoke_action(action_id)
             )
-            self._menus[descriptor.menu].addAction(action)
+            if descriptor.in_menu:
+                self._menus[descriptor.menu].addAction(action)
             if descriptor.toolbar:
                 toolbar.addAction(action)
             self._qt_actions[descriptor.id] = action
@@ -367,6 +386,9 @@ class ReconstellateMainWindow(QMainWindow):
         ):
             candidate.close()
             raise RuntimeError("Current workspace has unsaved changes")
+        if not self._resolve_active_operations():
+            candidate.close()
+            raise RuntimeError("Current workspace has active operations")
         previous = self._session
         if previous is not None:
             self._save_project_view()
@@ -377,6 +399,9 @@ class ReconstellateMainWindow(QMainWindow):
         if previous is not None:
             self._workspace_host.bind_project(None)
             previous.close()
+            # The queue belongs to the project: the next one lists only its own rows, and
+            # its recovery rows are presented below.
+            self._operations.clear_project()
         self._session = candidate
         token = candidate.token
         if token is None:
@@ -393,6 +418,7 @@ class ReconstellateMainWindow(QMainWindow):
         self._entity_refresh_views.clear()
         self._restored_workspace_views.clear()
         self._library_views.clear()
+        self._operation_queue_views.clear()
         view = self._composition.preferences.project_view(str(summary.project_id))
         available_ids = {
             item.id for item in self._composition.workspaces.available(candidate.capabilities)
@@ -415,6 +441,7 @@ class ReconstellateMainWindow(QMainWindow):
         self._rebuild_recent_menu()
         self._save_preferences_best_effort()
         self._update_action_state()
+        self._present_recovery(candidate.recovery_report)
 
     def _activate_workspace(self, workspace_id: str) -> None:
         if self._session is None:
@@ -465,6 +492,11 @@ class ReconstellateMainWindow(QMainWindow):
                 root.connect_evidence_requested(self._reveal_library_evidence)
                 self._library_views.add(root_identity)
             root.refresh()
+        if isinstance(root, OperationQueueViewPort):
+            # One subscription per workspace root: it is wired again on every activation.
+            if root_identity not in self._operation_queue_views:
+                root.connect_operation_changed(self._operations.upsert_operation)
+            self._operation_queue_views[root_identity] = root
         self._workspace_status.setText(
             tr("shell.main_window.workspace_value0", value0=workspace_id)
         )
@@ -711,6 +743,11 @@ class ReconstellateMainWindow(QMainWindow):
     def _operation_action_requested(self, operation_id: str, action_id: str) -> None:
         if operation_id == "source-registration" and action_id == "cancel":
             self._cancel_source_registration()
+            return
+        if action_id == "cancel" and any(
+            view.cancel_operation(operation_id)
+            for view in self._operation_queue_views.values()
+        ):
             return
         raise ValueError(f"Unsupported operation action: {operation_id}/{action_id}")
 
@@ -1069,7 +1106,55 @@ class ReconstellateMainWindow(QMainWindow):
             return WorkspaceCloseDecision.DISCARD
         return WorkspaceCloseDecision.CANCEL
 
+    def _resolve_active_operations(self) -> bool:
+        """Ask what closing loses; the project closes only after the choice to close."""
+
+        operations = self._workspace_host.active_operations()
+        if not operations:
+            return True
+        try:
+            plan = plan_project_close(operations, self._composition.operation_close_policies)
+        except ValueError as error:
+            self._show_error(tr("shell.main_window.operation_close_policy_missing"), error)
+            return False
+        if not plan.lost_if_closed_now:
+            # Closing still cancels such jobs in the teardown below; a job that loses
+            # nothing gives the researcher nothing to decide.
+            return True
+        choice = self._decide_project_close(present_project_close(plan))
+        if choice is ProjectCloseChoice.RETURN_TO_PROJECT:
+            return False
+        if choice is ProjectCloseChoice.STOP_THEN_CLOSE:
+            # Offered only for a job that stops at stage boundaries; no composed job does,
+            # and waiting for those boundaries needs a job coordinator.
+            raise NotImplementedError("Waiting for stage boundaries requires a job coordinator")
+        return True
+
+    def _decide_project_close(
+        self, presentation: ProjectCloseGuardPresentation
+    ) -> ProjectCloseChoice:
+        if self._composition.close_guard_decider is not None:
+            return self._composition.close_guard_decider(presentation)
+        if not self.isVisible():
+            return ProjectCloseChoice.RETURN_TO_PROJECT
+        dialog = ProjectCloseGuardDialog(presentation, self)
+        dialog.exec()
+        return dialog.choice()
+
+    def _present_recovery(self, report) -> None:
+        if report is None:
+            return
+        presented = present_recovery(project_recovery(report))
+        for item in presented.interrupted:
+            self._operations.upsert_operation(item)
+        for message in presented.warnings:
+            self._operations.add_warning(message)
+        if presented.summary is not None:
+            self.statusBar().showMessage(presented.summary, 8000)
+
     def _cancel_all_operations(self) -> None:
         if self._source_widget is not None:
             self._source_widget.teardown_project()
+        for view in self._operation_queue_views.values():
+            view.teardown_project()
         self._active_job_ids.clear()

@@ -70,6 +70,15 @@ The result item contains stable id/revision, display label, kind, geometry summa
 
 Duplicate prevention uses stable profile identity and source/evidence identity. Similar curves are not silently merged.
 
+A reference record may link a catalogued accepted profile instead of carrying embedded geometry
+(`ReferenceProfileV2.observed_profile_id`). The application creates such a record only from the
+stored profile, by id, through `ReferenceProfileImportService.link_accepted`. The profile must be
+catalogued and carry a physical unit, as an imported profile must, and it may be linked once. The
+record's `origin_fingerprint` is the SHA-256 of the profile's canonical stored form, which makes
+the single-link rule hold at the persistence boundary as well: a second record for the same profile
+is refused whichever way it is built. The accepted profile is neither copied nor changed, and the
+reference record never appears among accepted profiles.
+
 ### 5.2 Feature descriptors
 
 `ProfileFeatureDescriptor` is a derived index record with profile revision, descriptor method/version, parameters and provenance. It can be rebuilt and never replaces authoritative geometry.
@@ -77,6 +86,22 @@ Duplicate prevention uses stable profile identity and source/evidence identity. 
 The profile-library implementation persists this contract as an immutable entity and provides a
 deterministic reference-candidate projection. It deliberately stops before target/reference scoring,
 retrieval operation attempts and terminal states, which remain owned by `profile-matching`.
+
+A descriptor method sits behind the `ProfileDescriptorBackend` port (`descriptor_name`,
+`descriptor_version`, `implementation_id`, `describe(profile) -> values`). It depends on no Qt,
+SQLite or domain-pack code and defines no domain entity. The first baseline is
+`bbox-outline-summary` version `1.0`: an axis-free bounding-box outline summary (aspect ratio,
+base reach and eight reach samples, all in `[0, 1]`) that is invariant to unit, scale,
+translation and vertex density. The axis of revolution is not part of `Profile2D` geometry, so the
+values carry no absolute radius; a profile of zero width or zero height has no outline and is
+refused. A backend change is a new `descriptor_version`, and the index of one version is never
+reused for a request that names another.
+
+`ProfileIndexService` keeps one backend's index for one project. `ensure_references()` builds the
+missing descriptors of the reference corpus and reports every record the backend cannot describe
+instead of dropping it; `ensure_accepted(profile_id)` indexes one catalogued accepted profile and
+refuses anything else. A profile id is immutable, so the newest descriptor of the same name and
+version is reused and never rebuilt.
 
 ## 6. Controlled vocabulary contract
 
@@ -124,7 +149,8 @@ Terminal retrieval states are:
 - `completed_with_candidates`;
 - `completed_no_candidates`;
 - `failed`;
-- `cancelled`.
+- `cancelled`;
+- `interrupted`.
 
 `completed_no_candidates` is reproducible and distinct from failure. Candidate rows expose reference identity/revision, descriptor score and each context score separately. Retrieval never changes accepted profiles or creates a match hypothesis.
 
@@ -134,6 +160,28 @@ The initial scoring backend uses inverse mean absolute distance for same-name, s
 descriptor vectors; its backend/version and exact descriptor parents are frozen in provenance.
 Culture, chronology and geography remain separate nullable components. A retrieval candidate is
 never a match hypothesis.
+
+`ProfileRetrievalService` splits one attempt into phases so that ranking can leave the thread that
+owns the project connection:
+
+- `prepare(request_id)` runs on the owner thread, persists `queued → running` and loads the
+  frozen target descriptor and corpus projection into a `PreparedProfileRetrieval`; an attempt
+  that already ended, or whose inputs cannot be loaded, comes back as its terminal result.
+- `execute(prepared)` ranks that value alone and touches no storage, so it may run on a worker.
+- `complete` and `fail` return to the owner thread and persist the terminal attempt with its
+  candidates.
+
+When the attempt was cancelled or interrupted while the worker was busy, the repository's
+predecessor check refuses the late write and the stored terminal state wins: the late ranking is
+discarded, never appended. `run()` keeps the single-thread form (prepare → execute → complete) for
+tests and non-interactive adapters.
+
+Starting a search is one application use case, `CandidateSearchService.start(target, scope)`: it
+indexes the reference records and the target that are still missing, freezes the request with the
+index's descriptor identity and prepares the attempt. Indexing belongs to the service, not to an
+adapter: a plain retrieval over a corpus that was never indexed ends with `completed_no_candidates`
+although nothing had been compared. The records the backend could not describe are returned with
+the prepared attempt so that every adapter can name them.
 
 ## 10. Precise fitting contract
 
@@ -165,12 +213,60 @@ least-squares alignment, reference-window and height-direction search, determini
 ambiguity marking. It explicitly rejects material-section requests until a boundary-aware backend
 is available; the reuse/licence audit is recorded in `THIRD_PARTY.md` and `RESEARCH_PROJECTS.md`.
 
+The baseline profile-curve backend is version `1.1`, and its request must state `residual_tolerance`,
+a positive length in the unit of the pair. The window sought in the reference is as long, in the
+unit of the pair, as the part of the target being compared, and is clamped to the reference region;
+a target part longer than the region is compared with the whole region. A fragment is therefore
+looked for by its physical length, not by its share of the reference curve. Windows are placed on
+a grid that follows the window's own length and never steps further than half the residual
+tolerance along the reference, so that a ridge shorter than the fragment is not stepped over; the
+grid holds at most 2048 positions per height direction. A place is a local maximum of the score
+against the grid positions outside it, refined between its neighbouring grid positions to a
+millionth of the reference curve. Grid positions that score alike next to each other are one
+place, listed once in the middle of the run: a fragment lying along a straight stretch fits that
+stretch at any position and is not listed shifted along itself. The score is
+`1 / (1 + RMS / residual_tolerance)`: it says how many tolerances the root-mean-square residual
+amounts to and does not change when the same geometry is expressed in another unit. Request
+parameters: `sample_count` (32), `window_count` (9, a lower bound for the grid), `window_stride`
+(0.125, the largest gap between windows as a share of the window's length, `0 < stride ≤ 1`),
+`max_alternatives` (5) and `ambiguity_tolerance` (0.02, in score units). A request frozen for
+another backend version is neither reused nor run; a comparison stored before version `1.1` stays
+readable exactly as it was computed.
+
 Fit payload schema v2 adds an explicit height direction and reference-axis offset for partial
 profile placement plus named score components. A material-section result that exposes a thickness
 residual channel also exposes separate `thickness_continuity` and `thickness_gradient` components.
 They are weighted soft evidence: neither encodes universal monotonic thinning nor causes an
 automatic rejection. Schema-v1 payloads remain readable with undetermined direction and no
 component breakdown.
+
+`ProfileFittingService` splits an attempt into the same three phases as retrieval. `prepare(request_id)`
+runs on the owner thread, persists `queued → running`, loads the frozen pair into a
+`PreparedProfileFit`, and returns an attempt that already ended, or whose pair cannot be loaded, as its
+terminal result. `execute(prepared)` fits and ranks from that value alone and touches no storage.
+`complete` and `fail` return to the owner thread and persist the terminal attempt with its
+alternatives. A worker outcome that arrives after the attempt was cancelled or interrupted is refused
+by the repository's predecessor check, and the stored state wins. Alternatives the store refuses, for
+example from a backend that ignores the requested surface policy, end the attempt as `failed`, as they
+would in a plain run. `retry()` and `prepare_retry(request_id)` start a new attempt of the same request
+after `failed`, `cancelled` or `interrupted`; the earlier attempt stays in history.
+
+The pair is fitted in one unit. A rigid fit has no scale with which to reconcile two units, and a
+residual measured in one unit would be counted against a tolerance meant in another. The service
+therefore refuses to freeze, prepare or run a request whose target and reference geometry are not
+in the same unit, and names both units.
+
+Starting an exact comparison is one application use case, `CandidateFitService.start(candidate,
+inputs)`. The use case is built with a residual tolerance in millimetres: the accuracy the domain
+pack names for its drawings (the archaeology pack states `POTTERY_PROFILE_DRAWING_TOLERANCE_MM`,
+two millimetres). The use case states that tolerance in the unit of the pair and records it as the
+request parameter `residual_tolerance`; a pair drawn in pixels or without a unit is refused before
+a request exists. One candidate with one set of fit inputs is one fit request: the idempotency key
+is a digest of the candidate, the intervals, the surface policy, the actor, the backend id and
+version and the tolerance. Another tolerance, another researcher or a new backend version therefore
+leads to a new request and never to a conflict with the one frozen earlier. Asking again for a
+finished comparison returns its stored result without a second attempt; after a failed, cancelled
+or interrupted attempt the use case starts a new attempt under the same request.
 
 ## 11. Combined-profile placement contract
 
@@ -262,8 +358,8 @@ and every historical fit remain valid.
 `CombinedFitRequestSnapshot` freezes the committed placement, constraint snapshot, reference,
 per-part transforms, gap exclusion, separate outer/inner policy, parameters and backend/version.
 Revisioned attempts expose stage/fraction/message progress only, with queued, running, completed,
-failed and cancelled states. Failed attempts retain error/correlation diagnostics; cancelled and
-failed attempts never expose partial residuals as results. A completed refit links one immutable
+failed, cancelled and interrupted states. Failed attempts retain error/correlation diagnostics;
+cancelled, interrupted and failed attempts never expose partial residuals as results. A completed refit links one immutable
 result without invalidating prior fits. Comparison projects several placement/result pairs against
 one radial half-section; bilateral mirroring is view-only and no automatic winner is persisted.
 
@@ -276,7 +372,9 @@ domain result.
 
 Application services expose operation summaries separately from domain results. `OperationAttemptV1` contains stable attempt id, operation kind, owner ids, frozen request snapshot, state, stage progress, backend/version, actor, timestamps, correlation id, warnings, error code and optional output id.
 
-States are `queued`, `running`, `succeeded`, `failed` and `cancelled`. Success means the operation produced its declared output; it does not mean the researcher accepted that output. The operations queue may navigate away while work continues. Cancellation is requested explicitly and reaches a terminal state recorded in provenance.
+States are `queued`, `running`, `succeeded`, `failed`, `cancelled` and `interrupted`. Success means the operation produced its declared output; it does not mean the researcher accepted that output. The operations queue may navigate away while work continues. Cancellation is requested explicitly and reaches a terminal state recorded in provenance.
+
+`interrupted` is terminal and is never produced by a running application: opening a project closes every attempt that is still queued or running, because attempts live only inside the process that started them. The closing revision is stamped with the reopen time, keeps the frozen attempt identity and supersedes the last revision, so the earlier revisions remain readable. An interrupted attempt exposes no result and no error code, is never resumed, and accepts a retry or, for operations with a persisted checkpoint, a continuation that references the interrupted attempt. A record that cannot be closed this way is reported and left untouched rather than blocking the project.
 
 ## 15. Persistence and compatibility
 

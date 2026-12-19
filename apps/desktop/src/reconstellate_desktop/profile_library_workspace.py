@@ -7,6 +7,7 @@ from collections.abc import Callable
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import (
     QComboBox,
+    QDialog,
     QFormLayout,
     QHBoxLayout,
     QInputDialog,
@@ -22,28 +23,41 @@ from PySide6.QtWidgets import (
 )
 from reconstellate_core.identifiers import EntityId
 from reconstellate_core.library import ProfileLibraryQuery
+from reconstellate_core.library_sources import ReferenceProfileRecord
 from reconstellate_core.units import LengthUnit
 from reconstellate_services.accepted_profile_library import (
     AcceptedProfileLibraryService,
     ProfileLibraryItem,
 )
+from reconstellate_services.library_sources import ReferenceProfileImportService
 
 from reconstellate_desktop.localization import tr
+from reconstellate_desktop.reference_corpus_dialog import (
+    AddToReferenceCorpusDialog,
+    ReferenceOrigin,
+)
+
+# A reference profile must be comparable in physical units, as an imported one must be.
+_UNCALIBRATED_UNITS = (LengthUnit.PIXEL, LengthUnit.UNITLESS)
 
 
 class ProfileLibraryWorkspace(QWidget):
     """Browse and maintain accepted-profile metadata without accessing SQLite directly."""
 
     evidence_requested = Signal(object, object)
+    entities_changed = Signal()
 
     def __init__(
         self,
         service: AcceptedProfileLibraryService,
+        reference_imports: ReferenceProfileImportService | None = None,
         parent: QWidget | None = None,
     ) -> None:
         super().__init__(parent)
         self._service = service
+        self._reference_imports = reference_imports
         self._items: dict[EntityId, ProfileLibraryItem] = {}
+        self._references: dict[EntityId, ReferenceProfileRecord] = {}
 
         self.text_filter = QLineEdit()
         self.text_filter.setPlaceholderText(
@@ -82,6 +96,17 @@ class ProfileLibraryWorkspace(QWidget):
         self.reveal_evidence_button = QPushButton(
             tr("profile_library_workspace.reveal_source_evidence")
         )
+        # Joining the reference corpus exists only where the corpus is composed.
+        self.reference_state_label = QLabel()
+        self.reference_state_label.setWordWrap(True)
+        self.reference_state_label.setObjectName("library.reference_state")
+        self.add_reference_button = QPushButton(
+            tr("profile_library_workspace.add_to_reference_corpus")
+        )
+        self.add_reference_button.setObjectName("library.add_reference")
+        links_corpus = reference_imports is not None
+        self.reference_state_label.setVisible(links_corpus)
+        self.add_reference_button.setVisible(links_corpus)
 
         filters = QHBoxLayout()
         filters.addWidget(self.text_filter, 2)
@@ -111,6 +136,8 @@ class ProfileLibraryWorkspace(QWidget):
         inspector_layout.addWidget(self.create_collection_button)
         inspector_layout.addWidget(self.edit_collection_button)
         inspector_layout.addWidget(self.reveal_evidence_button)
+        inspector_layout.addWidget(self.reference_state_label)
+        inspector_layout.addWidget(self.add_reference_button)
         inspector_layout.addStretch(1)
 
         splitter = QSplitter()
@@ -133,6 +160,7 @@ class ProfileLibraryWorkspace(QWidget):
         self.create_collection_button.clicked.connect(self._create_collection_dialog)
         self.edit_collection_button.clicked.connect(self._edit_collection_dialog)
         self.reveal_evidence_button.clicked.connect(self.reveal_selected_evidence)
+        self.add_reference_button.clicked.connect(self.request_add_to_reference_corpus)
         self.refresh()
 
     @property
@@ -178,9 +206,58 @@ class ProfileLibraryWorkspace(QWidget):
     ) -> None:
         self.evidence_requested.connect(callback)
 
+    def connect_entities_changed(self, callback: Callable[[], None]) -> None:
+        self.entities_changed.connect(callback)
+
+    def link_selected_to_corpus(self, origin: ReferenceOrigin) -> ReferenceProfileRecord:
+        """Link the selected accepted profile into the corpus with the stated source."""
+        if self._reference_imports is None:
+            raise RuntimeError("Reference corpus import is unavailable")
+        profile_id = self._require_selected_profile_id()
+        record = self._reference_imports.link_accepted(
+            profile_id,
+            display_name=origin.display_name,
+            source_kind=origin.source_kind,
+            source_namespace=origin.source_namespace,
+            source_record_id=origin.source_record_id,
+            source_citation=origin.source_citation,
+            licence_statement=origin.licence_statement,
+            tags=origin.tags,
+            source_uri=origin.source_uri,
+        )
+        self.refresh()
+        self.entities_changed.emit()
+        return record
+
+    def request_add_to_reference_corpus(self) -> None:
+        """Ask where the selected profile comes from; a completed, confirmed form links it."""
+        profile_id = self._require_selected_profile_id()
+        dialog = AddToReferenceCorpusDialog(self._items[profile_id].metadata.display_name, self)
+        try:
+            if dialog.exec() != QDialog.DialogCode.Accepted:
+                return
+            origin = dialog.origin()
+        finally:
+            dialog.deleteLater()
+        if origin is None:
+            return
+        try:
+            self.link_selected_to_corpus(origin)
+        except ValueError as error:
+            QMessageBox.warning(self, tr("profile_library_workspace.profile_library"), str(error))
+
     def refresh(self, *_args) -> None:
         selected_id = self.selected_profile_id
         all_items = self._service.query()
+        self._references = (
+            {}
+            if self._reference_imports is None
+            else {
+                record.reference.observed_profile_id: record
+                for record in self._reference_imports.list()
+                if record.reference.observed_profile_id is not None
+            }
+        )
         self._refresh_filter_options(all_items)
         query = ProfileLibraryQuery(
             collection_ids=self._selected_ids(self.collection_filter),
@@ -200,7 +277,7 @@ class ProfileLibraryWorkspace(QWidget):
                     "profile_library_workspace.value0_value1_value2",
                     value0=item.metadata.display_name,
                     value1=item.metadata.unit.value,
-                    value2=", ".join(item.metadata.tags) or "no tags",
+                    value2=", ".join(item.metadata.tags) or tr("profile_library_workspace.no_tags"),
                 )
             )
             entry.setData(Qt.ItemDataRole.UserRole, item.metadata.profile_id)
@@ -286,13 +363,32 @@ class ProfileLibraryWorkspace(QWidget):
                 value5=metadata.review_decision_id,
                 value6=metadata.coordinate_frame_id,
                 value7=metadata.unit.value,
-                value8=", ".join(map(str, item.collection_ids)) or "none",
+                value8=", ".join(map(str, item.collection_ids))
+                or tr("profile_library_workspace.no_memberships"),
             )
         )
         self.name_input.setText(metadata.display_name)
         self.tags_input.setText(", ".join(metadata.tags))
         self.notes_input.setText(metadata.notes or "")
+        self._show_reference_state(item)
         self._refresh_actions()
+
+    def _show_reference_state(self, item: ProfileLibraryItem) -> None:
+        """Say whether the profile is in the corpus, or why it cannot join."""
+        profile_id = item.metadata.profile_id
+        record = self._references.get(profile_id)
+        if record is not None:
+            text = tr(
+                "profile_library_workspace.in_reference_corpus_value0_value1_value2",
+                value0=record.display_name,
+                value1=record.source_namespace,
+                value2=record.source_record_id,
+            )
+        elif item.metadata.unit in _UNCALIBRATED_UNITS:
+            text = tr("profile_library_workspace.reference_needs_physical_unit")
+        else:
+            text = tr("profile_library_workspace.not_in_reference_corpus")
+        self.reference_state_label.setText(text)
 
     def _refresh_filter_options(self, items: tuple[ProfileLibraryItem, ...]) -> None:
         selected_source = self.source_filter.currentData()
@@ -300,26 +396,26 @@ class ProfileLibraryWorkspace(QWidget):
         selected_collection = self.collection_filter.currentData()
         self._replace_combo(
             self.source_filter,
-            "All sources",
+            tr("profile_library_workspace.all_sources"),
             tuple(sorted({item.metadata.source_id for item in items}, key=str)),
             selected_source,
         )
         self._replace_combo(
             self.unit_filter,
-            "All units",
+            tr("profile_library_workspace.all_units"),
             tuple(sorted({item.metadata.unit for item in items}, key=lambda unit: unit.value)),
             selected_unit,
         )
         collections = self._service.list_collections()
         self._replace_combo(
             self.collection_filter,
-            "All collections",
+            tr("profile_library_workspace.all_collections"),
             tuple((item.collection_id, item.name) for item in collections),
             selected_collection,
         )
         self._replace_combo(
             self.membership_combo,
-            "Choose collection",
+            tr("profile_library_workspace.choose_collection"),
             tuple((item.collection_id, item.name) for item in collections),
             self.membership_combo.currentData(),
         )
@@ -447,12 +543,21 @@ class ProfileLibraryWorkspace(QWidget):
             is_member = collection_id in item.collection_ids
         self.save_metadata_button.setEnabled(has_profile)
         self.reveal_evidence_button.setEnabled(has_profile)
+        can_join_corpus = (
+            has_profile
+            and self._reference_imports is not None
+            and self._require_selected_profile_id() not in self._references
+            and self._items[self._require_selected_profile_id()].metadata.unit
+            not in _UNCALIBRATED_UNITS
+        )
+        self.add_reference_button.setEnabled(can_join_corpus)
         self.add_membership_button.setEnabled(has_profile and has_collection and not is_member)
         self.remove_membership_button.setEnabled(has_profile and has_collection and is_member)
         self.edit_collection_button.setEnabled(has_collection)
 
     def _clear_inspector(self) -> None:
         self.identity_label.setText(tr("profile_library_workspace.select_an_accepted_profile"))
+        self.reference_state_label.clear()
         self.name_input.clear()
         self.tags_input.clear()
         self.notes_input.clear()

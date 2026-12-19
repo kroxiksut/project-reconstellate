@@ -12,7 +12,18 @@ from typing import Protocol
 from reconstellate_core.identifiers import EntityId
 from reconstellate_services.accepted_profile_library import AcceptedProfileLibraryService
 from reconstellate_services.accepted_profile_workflow import AcceptedProfileWorkflowService
+from reconstellate_services.attempt_recovery import (
+    AttemptRecoveryService,
+    RecoveryReport,
+)
 from reconstellate_services.automatic_raster_digitisation import RasterDigitisationLaunchPort
+from reconstellate_services.library_sources import ReferenceProfileImportService
+from reconstellate_services.profile_fitting import (
+    CandidateFitService,
+    ProfileFittingService,
+)
+from reconstellate_services.profile_retrieval import CandidateSearchService, ProfileRetrievalService
+from reconstellate_services.reference_corpus import ProfileIndexService
 from reconstellate_services.repositories import ProfileReviewRepository
 from reconstellate_services.source_workspace import SourcePageWorkspaceService
 
@@ -52,6 +63,13 @@ class ProjectServiceBundle:
     profile_review_repository: ProfileReviewRepository | None = None
     accepted_profile_workflow: AcceptedProfileWorkflowService | None = None
     raster_digitisation: RasterDigitisationLaunchPort | None = None
+    attempt_recovery: AttemptRecoveryService | None = None
+    profile_retrieval: ProfileRetrievalService | None = None
+    profile_index: ProfileIndexService | None = None
+    candidate_search: CandidateSearchService | None = None
+    profile_fitting: ProfileFittingService | None = None
+    candidate_fit: CandidateFitService | None = None
+    reference_imports: ReferenceProfileImportService | None = None
 
 
 class ProjectManifestPort(Protocol):
@@ -100,6 +118,7 @@ class ProjectSession:
         self._project: OpenProjectPort | None = None
         self._connection: sqlite3.Connection | None = None
         self._services: ProjectServiceBundle | None = None
+        self._recovery_report: RecoveryReport | None = None
         self._generation = 0
 
     @property
@@ -121,6 +140,11 @@ class ProjectSession:
         if self._state is not ProjectSessionState.OPEN or self._services is None:
             raise RuntimeError("Project services require an open session")
         return self._services
+
+    @property
+    def recovery_report(self) -> RecoveryReport | None:
+        """What opening the project closed; attempts never survive their application."""
+        return self._recovery_report
 
     @property
     def token(self) -> ProjectSessionToken | None:
@@ -153,6 +177,7 @@ class ProjectSession:
         self._state = ProjectSessionState.CLOSING
         connection, self._connection = self._connection, None
         self._services = None
+        self._recovery_report = None
         self._project = None
         self._generation += 1
         try:
@@ -166,10 +191,13 @@ class ProjectSession:
             raise RuntimeError("Project session is already active")
         self._state = ProjectSessionState.OPENING
         connection: sqlite3.Connection | None = None
+        recovery_report: RecoveryReport | None = None
         try:
             project = acquire()
             connection = project.database.connect()
             services = self._bundle_builder(connection)
+            if services.attempt_recovery is not None:
+                recovery_report = services.attempt_recovery.interrupt_abandoned()
         except Exception:
             if connection is not None:
                 connection.close()
@@ -181,6 +209,7 @@ class ProjectSession:
         self._project = project
         self._connection = connection
         self._services = services
+        self._recovery_report = recovery_report
         self._generation += 1
         self._state = ProjectSessionState.OPEN
         summary = self.summary

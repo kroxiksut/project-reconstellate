@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="940" viewBox="0 0 1440 940">
+<style>.bg{fill:#eef1f5}.w{fill:#fff}.c{fill:#f8fafc}.line{stroke:#d8dee8}.warn{fill:#fff5df}.btn{fill:#fff;stroke:#cdd5e0}.t{font-family:"Segoe UI",Arial,sans-serif;fill:#182237}.h1{font-size:20px;font-weight:600}.b{font-size:13px}.s{font-size:11px;fill:#68768d}.l{font-size:11px;font-weight:600;letter-spacing:.4px;fill:#526077}.bt{font-size:12px;font-weight:600}.bl{fill:#1769d2}.gr{fill:#188654}.rd{fill:#c33b32}</style>
+<rect class="bg" width="1440" height="940"/><rect class="w" x="17" y="17" width="1406" height="906" rx="8"/>
+<text class="t h1" x="42" y="55">Очередь операций после повторного открытия</text>
+<text class="t s" x="42" y="80">Проект «Байкальское 1» · приложение было закрыто 15.12.2026, 14:49 во время четырёх операций</text>
+<rect class="btn" x="930" y="35" width="130" height="36" rx="4"/><text class="t b" x="955" y="58">Все статусы</text>
+<rect class="btn" x="1072" y="35" width="196" height="36" rx="4"/><text class="t b" x="1094" y="58">Все типы операций</text>
+<text class="t b bl" x="1300" y="58">Обновить</text>
+<line class="line" x1="17" y1="106" x2="1423" y2="106"/>
+<rect class="warn" x="42" y="120" width="1356" height="44" rx="5"/>
+<text class="t b" x="66" y="147">Ни одна операция не продолжалась в фоне. Им присвоен статус «Прервана»; всё завершённое до закрытия доступно.</text>
+<rect class="c" x="42" y="180" width="1356" height="600" rx="5"/>
+<text class="t l" x="66" y="214">СТАТУС</text><text class="t l" x="190" y="214">ОПЕРАЦИЯ</text><text class="t l" x="512" y="214">ВЛАДЕЛЕЦ / ВХОДЫ</text><text class="t l" x="830" y="214">ЧТО СОХРАНИЛОСЬ</text><text class="t l" x="1050" y="214">ВРЕМЯ</text><text class="t l" x="1220" y="214">ДЕЙСТВИЯ</text>
+<line class="line" x1="66" y1="230" x2="1374" y2="230"/>
+<circle cx="88" cy="280" r="8" fill="#fff" stroke="#c33b32" stroke-width="2"/><text class="t b rd" x="110" y="285">Прервана</text><text class="t b" x="190" y="274">SWP-0004 · перебор вариантов</text><text class="t s" x="190" y="292">контрольная точка после этапа 2 сохранена</text><text class="t b" x="512" y="274">FRG-0014-R5 + ANL-0012</text><text class="t s" x="830" y="274">этап 3 потерян · продолжение возможно</text><text class="t s" x="1050" y="274">15.12 · 14:49</text><text class="t b bl" x="1220" y="274">Продолжить…</text><text class="t b bl" x="1316" y="274">Открыть</text>
+<line class="line" x1="66" y1="316" x2="1374" y2="316"/>
+<circle cx="88" cy="352" r="8" fill="#fff" stroke="#c33b32" stroke-width="2"/><text class="t b rd" x="110" y="357">Прервана</text><text class="t b" x="190" y="346">SEC-RUN-0021 · семейство сечений</text><text class="t s" x="190" y="364">семья и профиль не созданы</text><text class="t b" x="512" y="346">FRG-0014 · ORI-12-R1</text><text class="t s" x="830" y="346">угол 10 из 25 потерян · повтор заново</text><text class="t s" x="1050" y="346">15.12 · 14:49</text><text class="t b bl" x="1220" y="346">Повторить</text><text class="t b bl" x="1316" y="346">Открыть</text>
+<line class="line" x1="66" y1="388" x2="1374" y2="388"/>
+<circle cx="88" cy="424" r="8" fill="#fff" stroke="#c33b32" stroke-width="2"/><text class="t b rd" x="110" y="429">Прервана</text><text class="t b" x="190" y="418">REG-RUN-0045 · регистрация фрагмента</text><text class="t s" x="190" y="436">преобразование не сохранено</text><text class="t b" x="512" y="418">FRG-0007 ↔ FRG-0009</text><text class="t s" x="830" y="418">уточнение остановлено · сетки целы</text><text class="t s" x="1050" y="418">15.12 · 14:48</text><text class="t b bl" x="1220" y="418">Повторить</text>
+<line class="line" x1="66" y1="460" x2="1374" y2="460"/>
+<circle cx="88" cy="496" r="8" fill="#fff" stroke="#c33b32" stroke-width="2"/><text class="t b rd" x="110" y="501">Прервана</text><text class="t b" x="190" y="490">EXP-A-0003 · экспорт объединённой сетки</text><text class="t s" x="190" y="508">файлы назначения не записаны</text><text class="t b" x="512" y="490">ASM-0012-R3</text><text class="t s" x="830" y="490">временные файлы удалены</text><text class="t s" x="1050" y="490">15.12 · 14:47</text><text class="t b bl" x="1220" y="490">Проверить и повторить</text>
+<line class="line" x1="66" y1="532" x2="1374" y2="532"/>
+<circle cx="88" cy="568" r="9" fill="#188654"/><text class="t b gr" x="110" y="573">Завершена</text><text class="t b" x="190" y="562">FIT-A-0222 · точное сопоставление</text><text class="t s" x="190" y="580">создан FIT-0222</text><text class="t b" x="512" y="562">PLH-0003 + REF-0112</text><text class="t s" x="830" y="562">100% · результат готов</text><text class="t s" x="1050" y="562">15.12 · 14:20</text><text class="t b bl" x="1220" y="562">Результат</text>
+<line class="line" x1="66" y1="604" x2="1374" y2="604"/>
+<circle cx="88" cy="640" r="9" fill="#188654"/><text class="t b gr" x="110" y="645">Завершена</text><text class="t b" x="190" y="634">SEC-RUN-0019 · семейство сечений</text><text class="t s" x="190" y="652">создана семья SEC-FAM-0018</text><text class="t b" x="512" y="634">FRG-0014 · ORI-12-R1</text><text class="t s" x="830" y="634">100% · 25 углов</text><text class="t s" x="1050" y="634">15.12 · 14:02</text><text class="t b bl" x="1220" y="634">Результат</text>
+<text class="t s" x="66" y="806">«Прервана» — конечный статус попытки: она не возобновится сама. Повтор или продолжение — новый запуск со ссылкой на прерванный.</text>
+<rect class="c" x="42" y="812" width="1356" height="54" rx="5"/>
+<text class="t b" x="66" y="844">4 прервана · 2 завершена</text>
+<text class="t s" x="1374" y="844" text-anchor="end">Следующее действие — за исследователем</text>
+<text class="t s" x="42" y="897">Проект открыт повторно · проверка незавершённых попыток выполнена</text>
+</svg>

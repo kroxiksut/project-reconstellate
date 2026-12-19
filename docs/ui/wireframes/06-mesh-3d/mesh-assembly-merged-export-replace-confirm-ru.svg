@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="940" viewBox="0 0 1440 940">
+  <defs><style>
+    text{font-family:"Segoe UI",Arial,sans-serif;fill:#132238}.h1{font-size:21px;font-weight:700}.h2{font-size:16px;font-weight:700}.cap{font-size:12px;font-weight:700;letter-spacing:.4px;fill:#405777}.body{font-size:13px}.small{font-size:11px;fill:#64779a}.strong{font-size:13px;font-weight:700}.warn{fill:#a85d00}.danger{fill:#c43838}.green{fill:#07864f}.button{font-size:13px;font-weight:700;fill:white}.buttonDark{font-size:13px;font-weight:700;fill:#132238}
+  </style></defs>
+  <rect width="1440" height="940" fill="#eef2f7"/><rect x="16" y="16" width="1408" height="908" rx="10" fill="#fff" stroke="#ccd6e4"/>
+  <path d="M16 59H1424M16 112H1424M255 112V866M1080 112V866M16 866H1424" stroke="#ccd6e4"/>
+  <text x="38" y="43" class="body">Проект　 Правка　 Данные　 Вид　 Рабочая область　 Инструменты　 Справка</text>
+  <rect x="35" y="72" width="210" height="29" rx="5" fill="#e5efff"/><text x="54" y="91" class="strong">Физическая сборка</text><text x="280" y="91" class="body">Экспорт · подтверждение замены</text>
+
+  <text x="37" y="142" class="cap">НОВЫЙ ЭКСПОРТ</text><text x="37" y="173" class="h2">ASM-0010-R3</text><text x="37" y="199" class="danger">Требуется подтверждение</text>
+  <text x="37" y="252" class="cap">ПОЛИТИКА</text><text x="37" y="280" class="body">Заменить согласованную пару</text><text x="37" y="305" class="body">Одна операция публикации</text><text x="37" y="330" class="body">Откат при любом сбое</text>
+  <text x="37" y="384" class="cap">НЕ ДОПУСКАЕТСЯ</text><text x="37" y="414" class="body">Заменить только сетку</text><text x="37" y="439" class="body">Заменить только карту</text><text x="37" y="464" class="body">Имена — доказательство пары</text>
+  <rect x="29" y="680" width="208" height="112" rx="6" fill="#fff3dc"/><text x="43" y="710" class="warn body">До подтверждения файлы</text><text x="43" y="735" class="small">не открываются на запись,</text><text x="43" y="758" class="small">а попытка экспорта</text><text x="43" y="781" class="small">ещё не создаётся.</text>
+
+  <text x="280" y="151" class="h1">Подтвердите замену обоих файлов</text><text x="280" y="175" class="small">Существующая пара будет сохранена до проверки новой и восстановлена при незавершённой публикации</text>
+  <rect x="280" y="204" width="776" height="92" rx="7" fill="#fff3dc"/><text x="302" y="234" class="h2 warn">Замена затронет внешние файлы</text><text x="302" y="260" class="body">Операция не меняет сборку ASM-0010-R3 и исходные сетки проекта.</text><text x="302" y="282" class="small">Подтверждение относится только к двум точным путям ниже.</text>
+  <text x="280" y="339" class="cap">СУЩЕСТВУЮЩАЯ ПАРА</text>
+  <rect x="280" y="362" width="776" height="145" rx="7" fill="#f3f6fa"/>
+  <text x="302" y="392" class="strong">Творогово-B120-сборка-R3.ply</text><text x="302" y="416" class="small">86,4 МБ · изменён 28.10.2026, 11:42 · происхождение не подтверждено</text>
+  <text x="302" y="457" class="strong">Творогово-B120-сборка-R3.provenance.json</text><text x="302" y="481" class="small">18,2 КБ · изменён 28.10.2026, 11:42 · связь с сеткой не подтверждена</text>
+  <text x="280" y="550" class="cap">НОВАЯ СОГЛАСОВАННАЯ ПАРА</text>
+  <rect x="280" y="573" width="776" height="98" rx="7" fill="#eaf7f0"/><text x="302" y="604" class="green strong">Сетка: 86,4 МБ · SHA-256 9E5C…A218</text><text x="302" y="630" class="green strong">Карта: 18,7 КБ · SHA-256 5BC1…D904</text><text x="302" y="653" class="small">Карта содержит идентификатор попытки и полный SHA-256 сетки.</text>
+  <rect x="280" y="704" width="18" height="18" rx="3" fill="#fff" stroke="#8c9bb2"/><text x="310" y="718" class="body">Я подтверждаю замену именно этой пары файлов</text>
+  <rect x="280" y="752" width="237" height="44" rx="5" fill="#fff" stroke="#cbd5e2"/><text x="365" y="779" class="buttonDark">Отменить</text>
+  <rect x="716" y="752" width="340" height="44" rx="5" fill="#d7dde7"/><text x="807" y="779" class="button">Заменить оба файла</text><text x="280" y="828" class="small">Кнопка станет доступна после явного подтверждения. Повтор создаст новый снимок запроса.</text>
+
+  <text x="1104" y="142" class="cap">ПЛАН ПУБЛИКАЦИИ</text><text x="1104" y="176" class="strong">1 · Записать временную пару</text><text x="1104" y="202" class="strong">2 · Проверить размеры и хеши</text><text x="1104" y="228" class="strong">3 · Зарезервировать оба пути</text><text x="1104" y="254" class="strong">4 · Сохранить старую пару</text><text x="1104" y="280" class="strong">5 · Опубликовать новую пару</text><text x="1104" y="306" class="strong">6 · Проверить и завершить</text>
+  <path d="M1104 345H1396" stroke="#d5dde8"/><text x="1104" y="376" class="cap">ПРИ СБОЕ</text><text x="1104" y="407" class="body green">Старая пара восстанавливается</text><text x="1104" y="433" class="body">Новая пара не объявляется успехом</text><text x="1104" y="459" class="body">Попытка получает стабильную диагностику</text>
+  <rect x="1104" y="504" width="292" height="102" rx="6" fill="#f3f6fa"/><text x="1120" y="534" class="small">Системная возможность атомарной</text><text x="1120" y="557" class="small">замены проверяется до записи.</text><text x="1120" y="582" class="small">Если её нет, замена блокируется.</text>
+  <text x="1104" y="661" class="cap">НЕ ИЗМЕНЯЕТСЯ</text><text x="1104" y="693" class="body">ASM-0010-R3</text><text x="1104" y="719" class="body">Исходные сетки</text><text x="1104" y="745" class="body">Предыдущие попытки</text>
+  <text x="37" y="900" class="small">Проверка замены</text><text x="500" y="900" class="small">Точные пути подтверждены как одна пара</text><text x="1162" y="900" class="small">Попытка не создана</text>
+</svg>

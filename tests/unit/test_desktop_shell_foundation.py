@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import ast
 import os
+import sqlite3
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import cast
@@ -19,10 +20,13 @@ from reconstellate_desktop.composition.application import (
     create_application,
 )
 from reconstellate_desktop.main import create_main_window
+from reconstellate_desktop.qt_source_adapters import qt_source_adapters
 from reconstellate_desktop.shell.actions import (
     ActionContext,
     ActionDescriptor,
+    ActionPlacement,
     ActionRegistry,
+    ActionScope,
     create_default_action_registry,
 )
 from reconstellate_desktop.shell.config import (
@@ -37,6 +41,7 @@ from reconstellate_desktop.shell.notifications import ErrorPresenter, Notificati
 from reconstellate_desktop.shell.panels import OperationsResultsPanel
 from reconstellate_desktop.shell.preferences import RecentProject, UiPreferences
 from reconstellate_desktop.shell.project_session import (
+    ProjectServiceBundle,
     ProjectSession,
     ProjectSessionState,
 )
@@ -55,6 +60,18 @@ from reconstellate_desktop.shell.workspaces import (
     WorkspaceHost,
     WorkspaceRegistry,
     unavailable_workspace,
+)
+from reconstellate_services.accepted_profile_library import AcceptedProfileLibraryService
+from reconstellate_services.attempt_recovery import (
+    AttemptRecoveryService,
+    RecoveryFailure,
+    RecoveryReport,
+)
+from reconstellate_services.source_workspace import SourcePageWorkspaceService
+from reconstellate_storage.project_bootstrap import ProjectBootstrapper
+from reconstellate_storage.repositories import (
+    SQLiteProfileLibraryRepository,
+    SQLiteSourceDocumentRepository,
 )
 
 
@@ -97,6 +114,48 @@ def test_project_session_create_open_token_and_idempotent_close(tmp_path: Path) 
     reopened = factory.create()
     assert reopened.open_project(tmp_path / "project").project_id == summary.project_id
     reopened.close()
+
+
+def test_project_open_closes_attempts_abandoned_by_an_earlier_session(tmp_path: Path) -> None:
+    interrupted_at = datetime(2026, 10, 6, 9, 30, tzinfo=UTC)
+    report = RecoveryReport(
+        interrupted_at, failures=(RecoveryFailure("fit", "OperationalError", "x"),)
+    )
+
+    class Recovery:
+        calls = 0
+
+        def interrupt_abandoned(self) -> RecoveryReport:
+            self.calls += 1
+            return report
+
+    recovery = Recovery()
+
+    def build_services(connection: sqlite3.Connection) -> ProjectServiceBundle:
+        return ProjectServiceBundle(
+            SourcePageWorkspaceService(
+                SQLiteSourceDocumentRepository(connection), qt_source_adapters()
+            ),
+            AcceptedProfileLibraryService(SQLiteProfileLibraryRepository(connection)),
+            attempt_recovery=cast(AttemptRecoveryService, recovery),
+        )
+
+    session = ProjectSession(ProjectBootstrapper(), build_services)
+    assert session.recovery_report is None
+
+    session.create_project(tmp_path / "project", "Recovery")
+
+    assert recovery.calls == 1
+    assert session.recovery_report is not None
+    assert session.recovery_report is report
+    assert session.recovery_report.failures[0].kind == "fit"
+
+    session.close()
+    assert session.recovery_report is None
+    session.open_project(tmp_path / "project")
+    assert recovery.calls == 2
+    assert session.recovery_report is report
+    session.close()
 
 
 def test_project_session_failed_open_cleans_state_and_can_reset() -> None:
@@ -159,7 +218,7 @@ def test_selection_store_validates_project_deduplicates_and_propagates_origin() 
 def test_action_registry_validates_duplicates_preconditions_and_handlers() -> None:
     registry = ActionRegistry()
     descriptor = ActionDescriptor(
-        "entity.refresh", "shell.actions.check_source", requires_project=True
+        "entity.refresh", "shell.actions.check_source", scope=ActionScope.PROJECT
     )
     calls: list[str] = []
     registry.register(descriptor, lambda: calls.append("called"))
@@ -195,6 +254,78 @@ def test_action_registry_validates_duplicates_preconditions_and_handlers() -> No
     )
     assert len(shortcuts) == len(set(shortcuts))
     assert not {"Ctrl+Z", "Ctrl+Y", "Esc", "Delete"} & set(shortcuts)
+
+
+def test_action_registry_rejects_shortcut_conflicts_before_qactions_exist() -> None:
+    registry = ActionRegistry()
+    registry.register(
+        ActionDescriptor(
+            "project.first",
+            "shell.actions.new_project",
+            shortcut="Ctrl+Shift+P",
+        )
+    )
+
+    with pytest.raises(ValueError, match="Shortcut conflict"):
+        registry.register(
+            ActionDescriptor(
+                "project.second",
+                "shell.actions.open_project",
+                shortcut=" ctrl+shift+p ",
+            )
+        )
+
+
+def test_action_descriptor_rejects_incoherent_scope_contracts() -> None:
+    with pytest.raises(ValueError, match="selection targets"):
+        ActionDescriptor(
+            "source.invalid",
+            "shell.actions.check_source",
+            scope=ActionScope.PROJECT,
+            target_selection_kinds=frozenset({"source"}),
+        )
+    with pytest.raises(ValueError, match="operation job"):
+        ActionDescriptor(
+            "source.invalid-job",
+            "shell.actions.cancel_source_inspection",
+            scope=ActionScope.PROJECT,
+            required_job_id="source-registration",
+        )
+    with pytest.raises(ValueError, match="workspace command"):
+        ActionDescriptor(
+            "view.invalid-workspace",
+            "shell.actions.reset_current_workspace_view",
+            scope=ActionScope.PROJECT,
+            required_workspace_command="reset-view",
+        )
+
+
+def test_checkable_action_state_comes_from_context_only_for_checkable_descriptor() -> None:
+    registry = ActionRegistry()
+    registry.register(
+        ActionDescriptor(
+            "view.layers",
+            "shell.actions.reset_layout",
+            checkable=True,
+            placements=frozenset({ActionPlacement.MENU, ActionPlacement.TOOLBAR}),
+        )
+    )
+    registry.register(ActionDescriptor("view.static", "shell.actions.reset_layout"))
+    context = ActionContext(checked_action_ids=frozenset({"view.layers", "view.static"}))
+
+    assert registry.state("view.layers", context).checked
+    assert not registry.state("view.static", context).checked
+
+
+def test_action_placement_does_not_imply_a_menu_entry() -> None:
+    descriptor = ActionDescriptor(
+        "view.toolbar-only",
+        "shell.actions.reset_layout",
+        placements=frozenset({ActionPlacement.TOOLBAR}),
+    )
+
+    assert descriptor.toolbar
+    assert not descriptor.in_menu
 
 
 def test_action_policy_reports_capability_selection_and_job_reasons() -> None:
@@ -390,9 +521,7 @@ def test_workspace_host_guards_dirty_switch_and_disposes_every_controller() -> N
         raise RuntimeError("broken workspace")
 
     registry.register(
-        WorkspaceDescriptor(
-            "broken", "shell.workspaces.profile_review", 30, broken_factory
-        )
+        WorkspaceDescriptor("broken", "shell.workspaces.profile_review", 30, broken_factory)
     )
     from reconstellate_desktop.shell.project_session import (
         ProjectServiceBundle,
@@ -676,6 +805,11 @@ def test_project_close_shortcut_uses_window_scope_offscreen(tmp_path: Path) -> N
         QApplication.processEvents()
 
         assert window.project_summary is None
+        # QTest leaves the shortcut's modifiers pressed for every later test, and Qt reads the
+        # keyboard state when a table row is selected: release them so the keyboard is as it was.
+        QTest.keyRelease(window, Qt.Key.Key_Shift, Qt.KeyboardModifier.NoModifier)
+        QTest.keyRelease(window, Qt.Key.Key_Control, Qt.KeyboardModifier.NoModifier)
+        assert QApplication.keyboardModifiers() is Qt.KeyboardModifier.NoModifier
     finally:
         window.close()
 

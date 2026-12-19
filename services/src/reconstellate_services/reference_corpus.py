@@ -3,18 +3,21 @@
 from __future__ import annotations
 
 from collections.abc import Callable
-from dataclasses import replace
+from dataclasses import dataclass, replace
 from datetime import UTC, datetime
 from math import asin, cos, radians, sin, sqrt
+from typing import Protocol
 
 from reconstellate_core.archaeology_context import (
     ArchaeologicalContextHypothesis,
     ContextStatus,
 )
+from reconstellate_core.geometry2d import Profile2D
 from reconstellate_core.identifiers import EntityId
 from reconstellate_core.library_sources import (
     LibraryOwnerKind,
     ProfileSubjectAssignmentRevision,
+    ReferenceProfileRecord,
     SubjectRefRevision,
 )
 from reconstellate_core.profile_descriptors import (
@@ -126,6 +129,16 @@ class LibrarySubjectService:
         return assignment
 
 
+class ProfileDescriptorBackend(Protocol):
+    """A descriptor method: exact profile geometry in, finite named values out."""
+
+    descriptor_name: str
+    descriptor_version: str
+    implementation_id: str
+
+    def describe(self, profile: Profile2D) -> tuple[DescriptorValue, ...]: ...
+
+
 class ProfileDescriptorService:
     """Persist backend-produced indexes without implementing a descriptor algorithm."""
 
@@ -133,9 +146,11 @@ class ProfileDescriptorService:
         self,
         repository: ProfileDescriptorRepository,
         *,
+        clock: Callable[[], datetime] | None = None,
         id_factory: Callable[[], EntityId] | None = None,
     ) -> None:
         self._repository = repository
+        self._clock = clock or (lambda: datetime.now(UTC))
         self._id_factory = id_factory or EntityId.new
 
     def register(
@@ -160,6 +175,68 @@ class ProfileDescriptorService:
         )
         self._repository.save_profile_descriptor(descriptor)
         return descriptor
+
+    def latest(
+        self,
+        profile_id: EntityId,
+        *,
+        descriptor_name: str,
+        descriptor_version: str,
+    ) -> ProfileFeatureDescriptor | None:
+        """The newest index one descriptor method has produced for an immutable profile."""
+
+        return max(
+            (
+                descriptor
+                for descriptor in self._repository.list_profile_descriptors(profile_id)
+                if descriptor.descriptor_name == descriptor_name
+                and descriptor.descriptor_version == descriptor_version
+            ),
+            key=lambda item: (item.provenance.created_at, str(item.id)),
+            default=None,
+        )
+
+    def build(
+        self,
+        profile_id: EntityId,
+        geometry: Profile2D,
+        profile_kind: LibraryOwnerKind,
+        backend: ProfileDescriptorBackend,
+    ) -> ProfileFeatureDescriptor:
+        """Index one immutable profile revision; the index never replaces its geometry."""
+
+        return self.register(
+            profile_id,
+            profile_kind,
+            descriptor_name=backend.descriptor_name,
+            descriptor_version=backend.descriptor_version,
+            values=backend.describe(geometry),
+            provenance=Provenance(
+                method_id=f"descriptor.{backend.descriptor_name}",
+                implementation_id=backend.implementation_id,
+                implementation_version=backend.descriptor_version,
+                parent_ids=(profile_id, geometry.id),
+                created_at=self._clock(),
+            ),
+        )
+
+    def ensure(
+        self,
+        profile_id: EntityId,
+        geometry: Profile2D,
+        profile_kind: LibraryOwnerKind,
+        backend: ProfileDescriptorBackend,
+    ) -> ProfileFeatureDescriptor:
+        """Return the profile's current index for a backend, building it only once."""
+
+        existing = self.latest(
+            profile_id,
+            descriptor_name=backend.descriptor_name,
+            descriptor_version=backend.descriptor_version,
+        )
+        if existing is not None:
+            return existing
+        return self.build(profile_id, geometry, profile_kind, backend)
 
 
 class ReferenceCorpusService:
@@ -325,3 +402,85 @@ class ReferenceCorpusService:
         )
         distance = 2.0 * 6371.0088 * asin(sqrt(haversine))
         return distance <= requested.radius_km + (place.spatial_uncertainty_km or 0.0)
+
+
+@dataclass(frozen=True, slots=True)
+class IndexedReference:
+    """One reference record of the corpus with its current index, or why it has none."""
+
+    record: ReferenceProfileRecord
+    descriptor: ProfileFeatureDescriptor | None
+    failure: str | None
+
+
+class ProfileIndexService:
+    """Keep the rebuildable descriptor index of catalogued profiles for one backend.
+
+    A profile id is immutable, so an index built for it never goes stale; the service
+    therefore reuses the newest descriptor of its backend and builds one only when it
+    is missing. A reference record the backend cannot describe is reported and left
+    unindexed: it simply never becomes a candidate.
+    """
+
+    def __init__(
+        self,
+        repository: ReferenceCorpusRepository,
+        descriptors: ProfileDescriptorService,
+        backend: ProfileDescriptorBackend,
+    ) -> None:
+        self._repository = repository
+        self._descriptors = descriptors
+        self._backend = backend
+
+    @property
+    def descriptor_name(self) -> str:
+        return self._backend.descriptor_name
+
+    @property
+    def descriptor_version(self) -> str:
+        return self._backend.descriptor_version
+
+    def references(self) -> tuple[ReferenceProfileRecord, ...]:
+        """List the reference corpus; nothing is read besides the records themselves."""
+
+        return self._repository.list_reference_profiles()
+
+    def ensure_accepted(self, profile_id: EntityId) -> ProfileFeatureDescriptor:
+        """Index one catalogued accepted profile from its stored geometry."""
+
+        if self._repository.get_profile_metadata(profile_id) is None:
+            raise ValueError("Target is not a catalogued accepted profile")
+        observed = self._repository.get_observed_profile(profile_id)
+        if observed is None:
+            raise ValueError("Accepted profile geometry is unavailable")
+        return self._descriptors.ensure(
+            profile_id, observed.profile, LibraryOwnerKind.ACCEPTED_PROFILE, self._backend
+        )
+
+    def ensure_references(self) -> tuple[IndexedReference, ...]:
+        """Index every reference record the backend can describe; report the others."""
+
+        indexed = []
+        for record in self._repository.list_reference_profiles():
+            try:
+                descriptor = self._descriptors.ensure(
+                    record.id,
+                    self._geometry(record),
+                    LibraryOwnerKind.REFERENCE_PROFILE,
+                    self._backend,
+                )
+            except ValueError as error:
+                descriptor = None
+                indexed.append(IndexedReference(record, None, str(error)))
+                continue
+            indexed.append(IndexedReference(record, descriptor, None))
+        return tuple(indexed)
+
+    def _geometry(self, record: ReferenceProfileRecord) -> Profile2D:
+        if record.reference.profile is not None:
+            return record.reference.profile
+        assert record.reference.observed_profile_id is not None
+        observed = self._repository.get_observed_profile(record.reference.observed_profile_id)
+        if observed is None:
+            raise ValueError("Reference record links to a missing observed profile")
+        return observed.profile

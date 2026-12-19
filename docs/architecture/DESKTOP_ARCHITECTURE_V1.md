@@ -63,6 +63,14 @@ The shell sees only `ProjectSummary`, `ProjectCapabilities`, `ProjectSessionToke
 typed `ProjectServiceBundle`. A token is valid only while its project/generation remains the
 active open session; asynchronous callbacks must use it to reject late results.
 
+When the bundle provides an `AttemptRecoveryService`, opening a project runs its reopen pass
+before the session becomes `open`: attempts that the previous application session left queued
+or running are closed as `interrupted`, and the result is available as `recovery_report` until
+the session closes. A record that cannot be closed is reported there instead of failing the
+open, so project data stay reachable. The default bundle provides the service on top of the
+profile-matching services it composes (fitting, retrieval, the combined workflow and the run
+repository), so opening a project closes abandoned attempts and runs of every composed kind.
+
 For compatibility with the existing automated workflow, `ReconstellateMainWindow` temporarily
 retains `create_project_at`, `open_project_at` and `register_source_path`. These methods now
 delegate to the same session and workspace paths as canonical actions and return presentation
@@ -90,6 +98,82 @@ the production shell uses a modal choice only while visible. A view may advertis
 it owns an explicit persistence operation. `ProfileReviewWorkspace` currently advertises
 discard/cancel because its draft is not independently persisted; the shell must not present a
 false Save action.
+
+Closing and switching a project also ask what the running jobs lose. A workspace that launches
+background jobs reports them through the runtime-checkable `OperationReportingViewPort`
+(`active_operations()`): one `ActiveOperation` per queued or running job with its kind, owner and,
+for a job that stops at stage boundaries, the stage it has reached. The shell passes them to the
+application contract `plan_project_close` (`reconstellate_services.operation_lifecycle`), which
+reads the `OperationClosePolicy` registered for each kind in the composition. The rule belongs to
+the service that owns the job; neither the widget nor the shell decides what a job loses. A job
+that loses nothing (a page render, which is requested again) gives the researcher nothing to
+decide, so the project closes without a question. Otherwise the shell asks through the injectable
+close-guard decider or, while visible, through a modal dialog whose default is the safe choice; a
+window that cannot ask keeps the project open. "Stop, then close" is offered only when a losing
+job stops at stage boundaries and raises until a job coordinator exists. A kind without a
+registered rule keeps the project open and reports the missing rule. Before the session closes,
+each workspace cancels every job it still reports: the same registry that feeds the plan drives
+the teardown, so a new job kind cannot be forgotten in a hand-kept cancel list and no late
+result reaches the closed session.
+
+After a session opens, the shell projects `recovery_report` through `project_recovery` into the
+Operations queue: one row per interrupted operation with its kind, owner, the `interrupted`
+status and the recovery the contract allows (continue from a checkpoint only for a run that has
+one). A row carries no action until a command for it exists, so nothing is retried or continued
+without an explicit command. Records the reopen pass could not close appear as warnings and the
+status bar gives the count; a project without interrupted work shows no recovery rows.
+
+A workspace that places its jobs in the Operations queue implements the runtime-checkable
+`OperationQueueViewPort`: `connect_operation_changed` delivers an `OperationPresentation` for
+each change of one of its rows, `cancel_operation` takes back a cancel requested from the queue,
+and `teardown_project` stops its jobs before the session closes. The shell subscribes once per
+workspace root, forgets the views together with their project and routes a queue cancel to the
+view that owns the operation id. A row keeps its id for its whole life. On teardown the
+workspace reports the row's final state without actions, because nobody is left to handle a
+cancel. The `owner` of an `ActiveOperation` is shown verbatim in the close guard, so a
+workspace puts there what the researcher recognises (a file name, a profile name), never an id.
+
+The `matching` workspace is `CandidateSearchWorkspace` over five services of the bundle:
+`CandidateSearchService` starts a search, `ProfileIndexService` lists the corpus and names the
+descriptor, `ProfileRetrievalService` runs the phases after the start, `CandidateFitService` starts
+the exact comparison of one candidate and `ProfileFittingService` runs its phases. The use case is
+composed with the drawing tolerance of the domain pack. The setup screen
+takes a catalogued accepted profile as the target and narrows the corpus by source namespace and
+required tags; the results screen lists the ranked candidates with the overall score and every
+component in its own column, and names the reference records the descriptor could not describe. A
+candidate whose record is the target's own entry in the corpus is marked as such in its row: its
+perfect descriptor match is no finding. The
+workspace starts the attempt and submits only the ranking to the background runner: it never
+builds the index, never ranks and never writes a match hypothesis. A profile selected in the
+library becomes the target, and a profile accepted while the workspace is open appears among the
+targets without reopening the project. Without these services the descriptor yields the
+unavailable view, as for any other workspace whose services are not composed.
+
+From the results screen the researcher selects one candidate and starts its exact comparison. The
+worker runs only `ProfileFittingService.execute` over the frozen pair; the owner thread freezes,
+prepares, completes or fails the attempt. The comparison screen lists every alternative per residual
+channel (rank, score, reference interval, height direction, RMS, maximum, and whether it ties with
+the best within the uncertainty) and shows every stored value of the selected alternative in an
+inspector: score components, the placement of the target in the reference frame, intervals, the
+residual summary of each channel, the residual tolerance the score is counted in, uncertainty,
+warnings, and the method and backend. The workspace
+never fits a pair and never picks a winner among tied alternatives. The comparison is one queue row,
+`Exact fit · <target> ↔ <reference>`, with a cancel while it runs; the close guard names the pair and
+the whole attempt as what is lost. Asking again for a finished comparison shows its stored result
+and starts no job; a row is selected through the selection model, so a held modifier key cannot turn
+that choice into a range.
+
+The Profile Library joins the corpus from the selected accepted profile. `AddToReferenceCorpusDialog`
+collects the source description as one `ReferenceOrigin` value, and the workspace passes it to
+`link_accepted`. The dialog decides only whether the form is complete; the service decides whether
+the profile may join and names the reason, which the library shows instead of a second record.
+After a link the library announces `entities_changed`, so an open Matching workspace lists the new
+reference without being recreated.
+
+The Operations/Results panel belongs to the open project. Closing or switching a project returns
+every tab to its placeholder rows (`clear_project`) before the next project's recovery rows are
+presented: a row names an operation of one project, and once that project has closed nobody is left
+to handle its actions.
 
 The shell does not import concrete source or profile-library widget classes. It discovers their
 limited behavior through runtime-checkable `SourceWorkspaceViewPort` and
@@ -278,6 +362,18 @@ The active project SQLite connection never crosses into a worker. Current source
 fingerprinting run in the worker, then the owner Qt thread performs the atomic service/repository
 write. A future background job that needs persistence must return a pure result and use the same
 owner-context boundary unless a separately reviewed thread-safe storage session is introduced.
+This includes the checkpoint sink of a staged search running in a worker: the engine calls the
+sink synchronously after each stage, so a desktop sink must hand the write to the owner thread
+and wait for it, or use such a reviewed storage session; it must not touch the project
+connection from the worker.
+Candidate retrieval follows the same boundary in three owner/worker phases. The owner thread
+runs `CandidateSearchService.start` and `ProfileRetrievalService.prepare` (indexing, the frozen
+request and the persisted `running` attempt); the worker runs only `execute` over the frozen
+`PreparedProfileRetrieval`; the owner thread runs `complete` or `fail`. The runner's cancel drops
+the callbacks, and the storage predecessor check is the second guard: a ranking that arrives after
+the attempt was cancelled is refused, and the stored state wins. Exact fitting follows the same
+three phases over `CandidateFitService.start`, `ProfileFittingService.prepare`, `execute` and
+`complete` or `fail`.
 `SQLiteProjectDatabase.initialise` owns and always closes its temporary migration connection on
 both success and failure; `ProjectSession` separately owns the long-lived project connection.
 

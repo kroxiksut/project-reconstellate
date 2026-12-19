@@ -149,9 +149,11 @@ inspectable score components.
 `ProfileRetrievalRequest` freezes one target revision and descriptor, reference-corpus scope,
 descriptor/backend versions, parameters, actor, idempotency key, typed eligibility mode and the complete
 `ReferenceSearchContext`. `ProfileRetrievalAttempt` is a revisioned operation state machine with
-queued/running and completed-with-candidates/completed-no-candidates/failed/cancelled terminal
+queued/running and
+completed-with-candidates/completed-no-candidates/failed/cancelled/interrupted terminal
 states. A failed attempt retains a stable correlation id and diagnostics; a no-result completion is
-not a failure.
+not a failure. `interrupted` closes an attempt that was still queued or running when its
+application went away; it carries neither a result nor diagnostics and is never resumed.
 
 `ProfileRetrievalCandidate` is an immutable ranked row with exact target/reference descriptors,
 reference revision, separate geometry/culture/chronology/geography scores, weights, overall score
@@ -161,11 +163,14 @@ and backend provenance. It is not an expert decision and never creates or implie
 `ProfileFitRequest` freezes one retrieval candidate, exact accepted-target and reference revisions,
 normalised target/reference intervals, a calibrated rigid 2D initial transform, surface policy,
 backend/version, parameters, actor and idempotency key. Its scale is always `1.000` in schema v1.
+The baseline profile-curve backend `calibrated-polyline-interval` requires `residual_tolerance`, a
+positive length in the unit of the pair, from version `1.1` on and counts its score in it; a
+request of another backend version is neither reused nor run by it and stays readable.
 
 `ProfileFitAttempt` is a revisioned operation with queued/running and
-completed-with-alternatives/completed-no-fit/failed/cancelled terminal states. Failure preserves a
-correlation id, stable error code and diagnostics. Retry keeps the immutable request and creates a
-new attempt identity.
+completed-with-alternatives/completed-no-fit/failed/cancelled/interrupted terminal states. Failure
+preserves a correlation id, stable error code and diagnostics. Retry keeps the immutable request
+and creates a new attempt identity; an interrupted attempt may be retried but never resumed.
 
 `ProfileFitAlternative` is an immutable ranked numerical result. It stores a rigid transform,
 matched intervals, typed residual channels (`profile_curve`, `outer`, `inner`, optional
@@ -212,8 +217,9 @@ commit. A committed session creates another immutable `ProfilePlacementAlternati
 `CombinedFitRequestSnapshot` freezes one placement/constraint/reference snapshot, every part
 transform, excluded gaps, separate outer/inner policy, parameters and backend/version.
 `CombinedFitAttempt` is a revisioned operation with stage-only progress and
-completed/failed/cancelled terminal states. Only completed attempts identify a result; failure and
-cancellation retain reproducibility metadata without promoting partial residuals.
+completed/failed/cancelled/interrupted terminal states. Only completed attempts identify a result;
+failure, cancellation and interruption retain reproducibility metadata without promoting partial
+residuals.
 
 `CombinedFitFreshness` is a read-only relation between one immutable result and the currently
 selected placement, reference and input revisions. Stale never mutates or invalidates the frozen
@@ -288,7 +294,14 @@ persisted match result and does not create a `ProfileMatchHypothesis`.
 stores its payload reference, branch, method/version, parameters, score components, aggregate
 uncertainty, pruning reasons and provenance. Context hypotheses remain parallel graph inputs.
 `HypothesisSearchRun` stores a deterministic parameter/budget snapshot and a resumable checkpoint;
-completion or ranking never means researcher acceptance.
+completion or ranking never means researcher acceptance. A run is `in_progress` until it reaches
+one of the terminal states `completed`, `cancelled`, `budget_exhausted`, `failed` or
+`interrupted`. The checkpoint counts exactly the nodes of the run's graph and carries the hash
+of its parameter snapshot. The engine offers an in-progress snapshot when the run is registered
+and after every completed stage, before the next stage starts; ranks exist only in a terminal
+run. `interrupted` is assigned when a project is reopened while a run is still in progress: its
+completion time is the reopen time, its diagnostic names the stage that was lost, and it may be
+continued only as a new run that references it.
 
 ## 6. Reconstruction
 

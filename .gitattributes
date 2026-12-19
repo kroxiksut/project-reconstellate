@@ -1,0 +1,4 @@
+# Demo material is stored byte for byte: the SHA-256 values recorded in
+# assets/demo/README.md must hold on every platform, so git never rewrites
+# line endings there.
+assets/demo/** -text

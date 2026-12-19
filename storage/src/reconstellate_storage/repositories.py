@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 import sqlite3
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Iterable, Mapping
 from datetime import datetime
 from typing import Any
 
@@ -88,6 +88,12 @@ from reconstellate_core.fragment_placement_serialization import (
 from reconstellate_core.frames import CoordinateFrame2D, CoordinateTransform2D
 from reconstellate_core.geometry2d import Profile2D
 from reconstellate_core.geometry3d import Transform3D
+from reconstellate_core.hypothesis_engine import HypothesisRunStatus, HypothesisSearchRun
+from reconstellate_core.hypothesis_engine_serialization import (
+    HYPOTHESIS_RUN_SERIALIZATION_VERSION,
+    hypothesis_run_from_dict,
+    hypothesis_run_to_dict,
+)
 from reconstellate_core.identifiers import EntityId
 from reconstellate_core.library import (
     LibraryProfileMetadata,
@@ -249,6 +255,7 @@ from reconstellate_services.repositories import (
     ExternalRecordRepository,
     ExternalSourceRepository,
     FragmentPlacementRepository,
+    HypothesisRunRepository,
     ProfileGraphRepository,
     ProfileLibraryRepository,
     ProfileMatchRepository,
@@ -675,6 +682,187 @@ class SQLiteAnalysisWorkflowRepository(AnalysisWorkflowRepository):
             (kind, str(stable_id)),
         ).fetchone()
         return None if row is None else EntityId(str(row["revision_id"]))
+
+
+class SQLiteHypothesisRunRepository(HypothesisRunRepository):
+    """Append-only run revisions with one payload per node (migration v10).
+
+    Every save appends a run revision without nodes and inserts the nodes it adds in
+    the same transaction, so an interrupted checkpoint leaves the previous revision
+    and its nodes untouched. A revision must extend the saved nodes in their stored
+    order; listing runs decodes run headers only.
+    """
+
+    _KIND = "hypothesis_run"
+
+    def __init__(self, connection: sqlite3.Connection) -> None:
+        self._connection = connection
+
+    def save_run(self, run: HypothesisSearchRun) -> None:
+        payload = hypothesis_run_to_dict(run)
+        nodes = payload.pop("nodes")
+        run_id = str(run.id)
+        revision = 1
+        saved_count = 0
+        current = self._latest_revision(run_id)
+        if current is not None:
+            stored = current["payload"]
+            stored_graph = stored.get("graph")
+            if HypothesisRunStatus(str(stored.get("status"))).terminal:
+                raise RevisionConflictError("A terminal hypothesis run cannot be revised")
+            if (
+                stored.get("started_at") != payload["started_at"]
+                or not isinstance(stored_graph, dict)
+                or stored_graph.get("id") != payload["graph"]["id"]
+                or stored.get("resumed_from_run_id") != payload["resumed_from_run_id"]
+                or stored_graph.get("parameter_snapshot", {}).get("content_hash")
+                != payload["graph"]["parameter_snapshot"]["content_hash"]
+            ):
+                raise RevisionConflictError(
+                    "Hypothesis run revisions must preserve frozen identity"
+                )
+            saved_ids = self._node_ids(run_id)
+            if [node["id"] for node in nodes][: len(saved_ids)] != saved_ids:
+                raise RevisionConflictError(
+                    "A hypothesis run checkpoint must extend the saved nodes"
+                )
+            revision = current["ordinal"] + 1
+            saved_count = len(saved_ids)
+        with self._connection:
+            self._connection.execute(
+                """
+                INSERT INTO hypothesis_run_entities(
+                    entity_kind, revision_id, stable_id, parent_id,
+                    ordinal, schema_version, payload_json
+                ) VALUES (?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    self._KIND,
+                    f"{run_id}:{revision}",
+                    run_id,
+                    None if run.resumed_from_run_id is None else str(run.resumed_from_run_id),
+                    revision,
+                    run.schema_version,
+                    json.dumps(payload, ensure_ascii=False, sort_keys=True, separators=(",", ":")),
+                ),
+            )
+            for ordinal, node in enumerate(nodes, start=1):
+                if ordinal > saved_count:
+                    self._insert_node(run_id, ordinal, node)
+            stored_count = int(
+                self._connection.execute(
+                    "SELECT COUNT(*) FROM hypothesis_run_nodes WHERE run_id = ?", (run_id,)
+                ).fetchone()[0]
+            )
+            if stored_count != len(nodes):
+                raise RevisionConflictError("Hypothesis run nodes changed under the checkpoint")
+
+    def get_run(self, run_id: EntityId) -> HypothesisSearchRun | None:
+        current = self._latest_revision(str(run_id))
+        return None if current is None else self._load(str(run_id), current["payload"])
+
+    def list_runs(self) -> tuple[HypothesisSearchRun, ...]:
+        return self._ordered(self._current_payloads())
+
+    def list_unfinished_runs(self) -> tuple[HypothesisSearchRun, ...]:
+        return self._ordered(
+            payload
+            for payload in self._current_payloads()
+            if not HypothesisRunStatus(str(payload.get("status"))).terminal
+        )
+
+    def _ordered(self, payloads: Iterable[dict[str, Any]]) -> tuple[HypothesisSearchRun, ...]:
+        runs = [self._load(str(payload["id"]), payload) for payload in payloads]
+        return tuple(sorted(runs, key=lambda item: (item.started_at, str(item.id))))
+
+    def _load(self, run_id: str, payload: dict[str, Any]) -> HypothesisSearchRun:
+        rows = self._connection.execute(
+            """
+            SELECT payload_json FROM hypothesis_run_nodes
+            WHERE run_id = ? ORDER BY ordinal
+            """,
+            (run_id,),
+        ).fetchall()
+        checkpoint = payload.get("checkpoint")
+        counted = checkpoint.get("candidate_count") if isinstance(checkpoint, dict) else None
+        if len(rows) != counted:
+            raise ValueError(
+                f"Persisted hypothesis run {run_id} is missing nodes: "
+                f"its checkpoint counts {counted}, storage returned {len(rows)}"
+            )
+        return hypothesis_run_from_dict(
+            {**payload, "nodes": [self._decode(row["payload_json"]) for row in rows]}
+        )
+
+    def _latest_revision(self, run_id: str) -> dict[str, Any] | None:
+        row = self._connection.execute(
+            """
+            SELECT ordinal, payload_json FROM hypothesis_run_entities
+            WHERE entity_kind = ? AND stable_id = ?
+            ORDER BY ordinal DESC LIMIT 1
+            """,
+            (self._KIND, run_id),
+        ).fetchone()
+        if row is None:
+            return None
+        return {"ordinal": int(row["ordinal"]), "payload": self._checked(row["payload_json"])}
+
+    def _current_payloads(self) -> list[dict[str, Any]]:
+        rows = self._connection.execute(
+            """
+            SELECT entity.payload_json
+            FROM hypothesis_run_entities AS entity
+            WHERE entity.entity_kind = ?
+              AND entity.ordinal = (
+                  SELECT MAX(latest.ordinal)
+                  FROM hypothesis_run_entities AS latest
+                  WHERE latest.entity_kind = entity.entity_kind
+                    AND latest.stable_id = entity.stable_id
+              )
+            ORDER BY entity.stable_id
+            """,
+            (self._KIND,),
+        ).fetchall()
+        return [self._checked(row["payload_json"]) for row in rows]
+
+    def _node_ids(self, run_id: str) -> list[str]:
+        rows = self._connection.execute(
+            "SELECT node_id FROM hypothesis_run_nodes WHERE run_id = ? ORDER BY ordinal",
+            (run_id,),
+        ).fetchall()
+        return [str(row["node_id"]) for row in rows]
+
+    def _insert_node(self, run_id: str, ordinal: int, node: dict[str, Any]) -> None:
+        self._connection.execute(
+            """
+            INSERT INTO hypothesis_run_nodes(run_id, node_id, ordinal, schema_version, payload_json)
+            VALUES (?, ?, ?, ?, ?)
+            """,
+            (
+                run_id,
+                node["id"],
+                ordinal,
+                node["schema_version"],
+                json.dumps(node, ensure_ascii=False, sort_keys=True, separators=(",", ":")),
+            ),
+        )
+
+    def _checked(self, raw_payload: object) -> dict[str, Any]:
+        payload = self._decode(raw_payload)
+        version = payload.get("serialization_version")
+        if version != HYPOTHESIS_RUN_SERIALIZATION_VERSION:
+            raise ValueError(f"Unsupported hypothesis-run serialization version: {version!r}")
+        return payload
+
+    @staticmethod
+    def _decode(raw_payload: object) -> dict[str, Any]:
+        try:
+            payload = json.loads(str(raw_payload))
+        except (TypeError, json.JSONDecodeError) as error:
+            raise ValueError("Invalid hypothesis run JSON payload") from error
+        if not isinstance(payload, dict):
+            raise ValueError("Hypothesis run payload must be a JSON object")
+        return payload
 
 
 class SQLiteFragmentPlacementRepository(FragmentPlacementRepository):
@@ -2504,6 +2692,17 @@ class SQLiteProfileRetrievalRepository(ProfileRetrievalRepository):
             default=None,
         )
 
+    def list_retrieval_attempts(self) -> tuple[ProfileRetrievalAttempt, ...]:
+        return tuple(
+            sorted(
+                (
+                    profile_retrieval_attempt_from_dict(payload)
+                    for payload in self._list_current_payloads("retrieval_attempt")
+                ),
+                key=lambda item: (item.started_at, str(item.id)),
+            )
+        )
+
     def complete_retrieval(
         self,
         attempt: ProfileRetrievalAttempt,
@@ -2609,12 +2808,14 @@ class SQLiteProfileRetrievalRepository(ProfileRetrievalRepository):
             RetrievalAttemptStatus.QUEUED: {
                 RetrievalAttemptStatus.RUNNING,
                 RetrievalAttemptStatus.CANCELLED,
+                RetrievalAttemptStatus.INTERRUPTED,
             },
             RetrievalAttemptStatus.RUNNING: {
                 RetrievalAttemptStatus.COMPLETED_WITH_CANDIDATES,
                 RetrievalAttemptStatus.COMPLETED_NO_CANDIDATES,
                 RetrievalAttemptStatus.FAILED,
                 RetrievalAttemptStatus.CANCELLED,
+                RetrievalAttemptStatus.INTERRUPTED,
             },
         }
         if proposed.status not in allowed[current.status]:
@@ -2813,6 +3014,17 @@ class SQLiteProfileFitRepository(SQLiteProfileRetrievalRepository, ProfileMatchR
             return None
         return profile_fit_attempt_from_dict(
             self._decode_payload(row["payload_json"], "fit_attempt")
+        )
+
+    def list_fit_attempts(self) -> tuple[ProfileFitAttempt, ...]:
+        return tuple(
+            sorted(
+                (
+                    profile_fit_attempt_from_dict(payload)
+                    for payload in self._list_current_payloads("fit_attempt")
+                ),
+                key=lambda item: (item.started_at, str(item.id)),
+            )
         )
 
     def complete_fit(
@@ -3028,12 +3240,14 @@ class SQLiteProfileFitRepository(SQLiteProfileRetrievalRepository, ProfileMatchR
             FitAttemptStatus.QUEUED: {
                 FitAttemptStatus.RUNNING,
                 FitAttemptStatus.CANCELLED,
+                FitAttemptStatus.INTERRUPTED,
             },
             FitAttemptStatus.RUNNING: {
                 FitAttemptStatus.COMPLETED_WITH_ALTERNATIVES,
                 FitAttemptStatus.COMPLETED_NO_FIT,
                 FitAttemptStatus.FAILED,
                 FitAttemptStatus.CANCELLED,
+                FitAttemptStatus.INTERRUPTED,
             },
         }
         if proposed.status not in allowed[current.status]:
@@ -3365,6 +3579,17 @@ class SQLiteCombinedProfileMatchingRepository(
             default=None,
         )
 
+    def list_combined_fit_attempts(self) -> tuple[CombinedFitAttempt, ...]:
+        return tuple(
+            sorted(
+                (
+                    combined_fit_attempt_from_dict(payload)
+                    for payload in self._list_current_payloads("combined_fit_attempt")
+                ),
+                key=lambda item: (item.started_at, str(item.id)),
+            )
+        )
+
     @staticmethod
     def _validate_combined_attempt_transition(
         current: CombinedFitAttempt | None,
@@ -3380,12 +3605,14 @@ class SQLiteCombinedProfileMatchingRepository(
             CombinedFitAttemptStatus.QUEUED: {
                 CombinedFitAttemptStatus.RUNNING,
                 CombinedFitAttemptStatus.CANCELLED,
+                CombinedFitAttemptStatus.INTERRUPTED,
             },
             CombinedFitAttemptStatus.RUNNING: {
                 CombinedFitAttemptStatus.RUNNING,
                 CombinedFitAttemptStatus.COMPLETED,
                 CombinedFitAttemptStatus.FAILED,
                 CombinedFitAttemptStatus.CANCELLED,
+                CombinedFitAttemptStatus.INTERRUPTED,
             },
         }
         if proposed.status not in allowed[current.status]:

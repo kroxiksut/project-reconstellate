@@ -70,6 +70,7 @@ from reconstellate_services.automatic_raster_digitisation import (
     RasterParameterSpec,
     assess_raster_digitisation_readiness,
 )
+from reconstellate_services.operation_lifecycle import ActiveOperation, OperationState
 from reconstellate_services.source_workspace import (
     CalibrationDependencySummary,
     CalibrationSelection,
@@ -84,6 +85,7 @@ from reconstellate_services.source_workspace import (
 
 from reconstellate_desktop.background import (
     BackgroundRunner,
+    BackgroundTaskControl,
     BackgroundTaskProgress,
     InlineBackgroundRunner,
 )
@@ -96,6 +98,13 @@ SCALE_COLOUR = QColor("#e6a73c")
 AXIS_COLOUR = QColor("#d946ef")
 CALIBRATION_COLOUR = QColor("#22c55e")
 CANDIDATE_COLOUR = QColor("#f59e0b")
+
+# Stable operation kinds this workspace launches; the composition registers a close
+# policy for each of them.
+SOURCE_INSPECTION_KIND = "source_inspection"
+PAGE_RENDER_KIND = "page_render"
+RASTER_DIGITISATION_KIND = "raster_digitisation"
+SOURCE_OPERATION_KINDS = (SOURCE_INSPECTION_KIND, PAGE_RENDER_KIND, RASTER_DIGITISATION_KIND)
 
 _REGION_ROLE_KEYS = {
     "profile": "source_profile_workspace.region_role_profile",
@@ -1082,6 +1091,7 @@ class SourceProfileWorkspace(QWidget):
         )
         self._project_session_token = project_session_token
         self._accept_job_results = True
+        self._active_operations: dict[str, ActiveOperation] = {}
         self._selection_syncing = False
         self._source: ExternalSource | None = None
         self._pages: tuple = ()
@@ -1212,8 +1222,11 @@ class SourceProfileWorkspace(QWidget):
         self._health.setText(
             tr("source_profile_workspace.inspecting_and_fingerprinting_value0", value0=path.name)
         )
-        self._background_runner.submit(
+        self._submit_operation(
             "source-inspection",
+            ActiveOperation(
+                "source-inspection", SOURCE_INSPECTION_KIND, path.name, OperationState.RUNNING
+            ),
             lambda: self._service.prepare(path),
             lambda result: self._finish_source_registration(result, completed, failed),
             failed,
@@ -1276,8 +1289,14 @@ class SourceProfileWorkspace(QWidget):
         source_id = self._source.id
         existing = frozenset(page.page_index for page in self._pages)
         self._health.setText(tr("source_profile_workspace.inspecting_document_pages"))
-        self._background_runner.submit(
+        self._submit_operation(
             "source-inspection",
+            ActiveOperation(
+                "source-inspection",
+                SOURCE_INSPECTION_KIND,
+                str(source_id),
+                OperationState.RUNNING,
+            ),
             lambda: self._service.prepare_additional_pages(source_id),
             lambda result: self._finish_additional_pages(
                 source_id, existing, result, completed, failed
@@ -1366,8 +1385,59 @@ class SourceProfileWorkspace(QWidget):
                 self._activate_page(max(self._page_selector.currentIndex(), 0))
         return relinked
 
+    def active_operations(self) -> tuple[ActiveOperation, ...]:
+        """Jobs this workspace launched and that have not settled yet."""
+
+        return tuple(self._active_operations.values())
+
+    def _submit_operation(
+        self,
+        key: str,
+        operation: ActiveOperation,
+        work: Callable[[], object],
+        succeeded: Callable[[object], None],
+        failed: Callable[[Exception], None],
+    ) -> None:
+        self._active_operations[key] = operation
+        self._background_runner.submit(
+            key, work, self._settled(key, succeeded), self._settled(key, failed)
+        )
+
+    def _submit_progress_operation(
+        self,
+        key: str,
+        operation: ActiveOperation,
+        owner_project_id: str | None,
+        owner_entity_id: str,
+        work: Callable[[BackgroundTaskControl], object],
+        progressed: Callable[[BackgroundTaskProgress], None],
+        succeeded: Callable[[object], None],
+        failed: Callable[[Exception], None],
+    ) -> None:
+        self._active_operations[key] = operation
+        self._background_runner.submit_with_progress(
+            key,
+            owner_project_id,
+            owner_entity_id,
+            work,
+            progressed,
+            self._settled(key, succeeded),
+            self._settled(key, failed),
+        )
+
+    def _settled[T](self, key: str, callback: Callable[[T], None]) -> Callable[[T], None]:
+        def deliver(value: T) -> None:
+            self._active_operations.pop(key, None)
+            callback(value)
+
+        return deliver
+
+    def _cancel_operation(self, key: str) -> None:
+        self._active_operations.pop(key, None)
+        self._background_runner.cancel(key)
+
     def cancel_source_inspection(self) -> None:
-        self._background_runner.cancel("source-inspection")
+        self._cancel_operation("source-inspection")
         self._health.setText(
             tr(
                 "source_profile_workspace.source_inspection_cancellation_requested_file_reading_may_finish"
@@ -1378,7 +1448,11 @@ class SourceProfileWorkspace(QWidget):
         """Invalidate callbacks before the shell closes the project storage session."""
 
         self._accept_job_results = False
-        self._background_runner.cancel("source-inspection")
+        # Every job this workspace still reports belongs to the project being closed; a
+        # hand-kept list here once forgot the page render and let its late result reach
+        # the closed session.
+        for key in tuple(self._active_operations):
+            self._cancel_operation(key)
         for job in tuple(self._digitisation_jobs):
             if job.state not in {
                 DigitisationJobState.QUEUED,
@@ -1386,7 +1460,7 @@ class SourceProfileWorkspace(QWidget):
                 DigitisationJobState.CANCELLING,
             }:
                 continue
-            self._background_runner.cancel(job.job_id)
+            self._cancel_operation(job.job_id)
             self._set_digitisation_job(
                 replace(
                     job,
@@ -1838,8 +1912,11 @@ class SourceProfileWorkspace(QWidget):
         self._health.setText(
             tr("source_profile_workspace.loading_page_value0", value0=page.page_index + 1)
         )
-        self._background_runner.submit(
+        self._submit_operation(
             "source-page-render",
+            ActiveOperation(
+                "source-page-render", PAGE_RENDER_KIND, str(page.id), OperationState.RUNNING
+            ),
             lambda: self._service.render_prepared_page(prepared),
             lambda result: self._finish_page_render(page.id, result),
             lambda error: self._fail_page_render(page.id, error),
@@ -2862,8 +2939,14 @@ class SourceProfileWorkspace(QWidget):
                 message=tr("source_profile_workspace.backend_is_running"),
             )
         )
-        self._background_runner.submit_with_progress(
+        self._submit_progress_operation(
             job_id,
+            ActiveOperation(
+                job_id,
+                RASTER_DIGITISATION_KIND,
+                str(snapshot.profile_region_id),
+                OperationState.RUNNING,
+            ),
             None if token is None else str(token.project_id),
             str(snapshot.profile_region_id),
             lambda control: port.prepare(
@@ -2938,7 +3021,7 @@ class SourceProfileWorkspace(QWidget):
             )
         if job is None:
             return
-        self._background_runner.cancel(job.job_id)
+        self._cancel_operation(job.job_id)
         self._set_digitisation_job(
             replace(
                 job,

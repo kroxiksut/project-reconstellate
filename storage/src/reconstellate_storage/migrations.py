@@ -6,7 +6,7 @@ import sqlite3
 from collections.abc import Sequence
 from dataclasses import dataclass
 
-CURRENT_SCHEMA_VERSION = 9
+CURRENT_SCHEMA_VERSION = 10
 
 
 class FutureSchemaVersionError(RuntimeError):
@@ -246,6 +246,45 @@ MIGRATIONS = (
             """
             CREATE INDEX analysis_workflow_entities_parent_idx
             ON analysis_workflow_entities(entity_kind, parent_id, ordinal)
+            """,
+        ),
+    ),
+    Migration(
+        version=10,
+        name="hypothesis_run_checkpoints",
+        statements=(
+            """
+            CREATE TABLE hypothesis_run_entities (
+                entity_kind TEXT NOT NULL,
+                revision_id TEXT NOT NULL,
+                stable_id TEXT NOT NULL,
+                parent_id TEXT,
+                ordinal INTEGER NOT NULL,
+                schema_version INTEGER NOT NULL,
+                payload_json TEXT NOT NULL,
+                PRIMARY KEY (entity_kind, revision_id),
+                UNIQUE (entity_kind, stable_id, ordinal),
+                CHECK (length(entity_kind) > 0),
+                CHECK (length(revision_id) > 0),
+                CHECK (length(stable_id) > 0),
+                CHECK (ordinal > 0),
+                CHECK (schema_version > 0)
+            )
+            """,
+            """
+            CREATE TABLE hypothesis_run_nodes (
+                run_id TEXT NOT NULL,
+                node_id TEXT NOT NULL,
+                ordinal INTEGER NOT NULL,
+                schema_version INTEGER NOT NULL,
+                payload_json TEXT NOT NULL,
+                PRIMARY KEY (run_id, node_id),
+                UNIQUE (run_id, ordinal),
+                CHECK (length(run_id) > 0),
+                CHECK (length(node_id) > 0),
+                CHECK (ordinal > 0),
+                CHECK (schema_version > 0)
+            )
             """,
         ),
     ),

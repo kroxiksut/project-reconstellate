@@ -664,20 +664,38 @@ class OperationsResultsPanel(QTabWidget):
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self._lists: dict[str, QListWidget] = {}
-        labels = {
+        labels = self._tab_labels()
+        for name in self.TABS:
+            widget = QListWidget()
+            widget.addItem(self._placeholder_item(labels[name]))
+            self._lists[name] = widget
+            self.addTab(widget, labels[name])
+
+    def clear_project(self) -> None:
+        """Forget the rows of the project that closed: a project lists its own rows only.
+
+        Rows name operations, results and records of one project. Kept after that project
+        closed, they would offer actions nobody handles and mix with the rows of the next
+        project, including the recovery rows of the one reopened.
+        """
+        labels = self._tab_labels()
+        for name in self.TABS:
+            self._lists[name].clear()
+            self._lists[name].addItem(self._placeholder_item(labels[name]))
+
+    @staticmethod
+    def _tab_labels() -> dict[str, str]:
+        return {
             "operations": tr("shell.panels.operations"),
             "results": tr("shell.panels.results"),
             "warnings": tr("shell.panels.warnings"),
             "logs": tr("shell.panels.logs"),
             "reproducibility": tr("shell.panels.reproducibility"),
         }
-        for name in self.TABS:
-            widget = QListWidget()
-            widget.addItem(
-                QListWidgetItem(tr("shell.panels.no_value0_yet", value0=labels[name].lower()))
-            )
-            self._lists[name] = widget
-            self.addTab(widget, labels[name])
+
+    @staticmethod
+    def _placeholder_item(label: str) -> QListWidgetItem:
+        return QListWidgetItem(tr("shell.panels.no_value0_yet", value0=label.lower()))
 
     def upsert_operation(self, item: OperationPresentation) -> None:
         self._upsert_action_row(

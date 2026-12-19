@@ -934,8 +934,8 @@ def test_authoritative_refresh_updates_candidate_status_without_rerendering(
     tmp_path: Path,
 ) -> None:
     port = FakeDigitisationPort()
-    connection, _repository, service, widget, _source, _page, region = (
-        prepare_digitisation_widget(tmp_path, port)
+    connection, _repository, service, widget, _source, _page, region = prepare_digitisation_widget(
+        tmp_path, port
     )
     try:
         widget._run_digitisation()  # noqa: SLF001
@@ -1036,9 +1036,11 @@ def test_digitisation_cancel_suppresses_late_result_and_persistence(tmp_path) ->
         widget._run_digitisation()  # noqa: SLF001
         assert "running" in widget._digitisation_job_status.text()  # noqa: SLF001
 
+        assert [item.operation_id for item in widget.active_operations()] == ["digitisation-1"]
         widget._cancel_digitisation()  # noqa: SLF001
         runner.finish()
 
+        assert widget.active_operations() == ()
         assert runner.cancelled == ["digitisation-1"]
         assert "cancelled" in widget._digitisation_job_status.text().lower()  # noqa: SLF001
         assert port.persisted == []
@@ -1188,9 +1190,11 @@ def test_project_teardown_cancels_jobs_and_rejects_late_persistence(tmp_path) ->
             token.generation,
         )
 
+        assert [item.operation_id for item in widget.active_operations()] == [job.job_id]
         widget.teardown_project()
         runner.finish_all()
 
+        assert widget.active_operations() == ()
         assert job.job_id in runner.cancelled
         assert port.persisted == []
         terminal_job = widget._current_digitisation_job()  # noqa: SLF001

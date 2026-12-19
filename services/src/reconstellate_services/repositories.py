@@ -33,6 +33,7 @@ from reconstellate_core.fragment_placement import (
 from reconstellate_core.frames import CoordinateFrame2D, CoordinateTransform2D
 from reconstellate_core.geometry2d import Profile2D
 from reconstellate_core.geometry3d import Transform3D
+from reconstellate_core.hypothesis_engine import HypothesisSearchRun
 from reconstellate_core.identifiers import EntityId
 from reconstellate_core.library import (
     LibraryProfileMetadata,
@@ -202,6 +203,18 @@ class AnalysisWorkflowRepository(Protocol):
     ) -> ProfileApproximationResult | None: ...
 
 
+class HypothesisRunRepository(Protocol):
+    """Persistence port for staged hypothesis runs and their per-stage checkpoints."""
+
+    def save_run(self, run: HypothesisSearchRun) -> None: ...
+
+    def get_run(self, run_id: EntityId) -> HypothesisSearchRun | None: ...
+
+    def list_runs(self) -> tuple[HypothesisSearchRun, ...]: ...
+
+    def list_unfinished_runs(self) -> tuple[HypothesisSearchRun, ...]: ...
+
+
 class ProfileReviewRepository(Protocol):
     """Minimal persistence port for append-only profile review decisions."""
 
@@ -290,6 +303,8 @@ class ReferenceProfileRepository(Protocol):
 
     def get_profile_metadata(self, profile_id: EntityId) -> LibraryProfileMetadata | None: ...
 
+    def get_observed_profile(self, profile_id: EntityId) -> ObservedProfileV2 | None: ...
+
 
 class ExternalRecordRepository(Protocol):
     """Persistence port for links, immutable snapshots and selected assertions."""
@@ -377,8 +392,6 @@ class ReferenceCorpusRepository(
     LibrarySubjectRepository,
     Protocol,
 ):
-    def get_observed_profile(self, profile_id: EntityId) -> ObservedProfileV2 | None: ...
-
     def list_context_hypotheses(
         self, profile_id: EntityId | None = None
     ) -> tuple[ArchaeologicalContextHypothesis, ...]: ...
@@ -406,6 +419,8 @@ class ProfileRetrievalRepository(ProfileDescriptorRepository, Protocol):
     def get_retrieval_attempt_for_request(
         self, request_id: EntityId
     ) -> ProfileRetrievalAttempt | None: ...
+
+    def list_retrieval_attempts(self) -> tuple[ProfileRetrievalAttempt, ...]: ...
 
     def complete_retrieval(
         self,
@@ -447,6 +462,8 @@ class ProfileFitRepository(Protocol):
     def get_fit_attempt(self, attempt_id: EntityId) -> ProfileFitAttempt | None: ...
 
     def get_fit_attempt_for_request(self, request_id: EntityId) -> ProfileFitAttempt | None: ...
+
+    def list_fit_attempts(self) -> tuple[ProfileFitAttempt, ...]: ...
 
     def complete_fit(
         self,
@@ -572,6 +589,8 @@ class CombinedProfileMatchingRepository(Protocol):
     def get_combined_fit_request_by_key(
         self, idempotency_key: str
     ) -> CombinedFitRequestSnapshot | None: ...
+
+    def list_combined_fit_attempts(self) -> tuple[CombinedFitAttempt, ...]: ...
 
     def append_combined_fit_attempt(
         self,

@@ -128,6 +128,7 @@ class RetrievalAttemptStatus(StrEnum):
     COMPLETED_NO_CANDIDATES = "completed_no_candidates"
     FAILED = "failed"
     CANCELLED = "cancelled"
+    INTERRUPTED = "interrupted"
 
     @property
     def terminal(self) -> bool:

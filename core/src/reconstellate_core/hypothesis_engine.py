@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime
 from enum import StrEnum
 from math import isfinite
@@ -228,10 +228,16 @@ class HypothesisGraph:
 
 
 class HypothesisRunStatus(StrEnum):
+    IN_PROGRESS = "in_progress"
     COMPLETED = "completed"
     CANCELLED = "cancelled"
     BUDGET_EXHAUSTED = "budget_exhausted"
     FAILED = "failed"
+    INTERRUPTED = "interrupted"
+
+    @property
+    def terminal(self) -> bool:
+        return self is not HypothesisRunStatus.IN_PROGRESS
 
 
 @dataclass(frozen=True, slots=True)
@@ -257,7 +263,7 @@ class HypothesisSearchRun:
     resumed_from_run_id: EntityId | None
     diagnostics: tuple[str, ...]
     started_at: datetime
-    completed_at: datetime
+    completed_at: datetime | None
     schema_version: int = HYPOTHESIS_ENGINE_SCHEMA_VERSION
 
     def __post_init__(self) -> None:
@@ -265,10 +271,39 @@ class HypothesisSearchRun:
             raise ValueError("Unsupported hypothesis-run schema version")
         if self.diagnostics != tuple(sorted(set(self.diagnostics))):
             raise ValueError("Hypothesis diagnostics must be deterministic")
+        if self.checkpoint.candidate_count != len(self.graph.nodes):
+            raise ValueError("Hypothesis checkpoint must count the nodes of its graph")
+        if self.checkpoint.parameter_snapshot_hash != self.graph.parameter_snapshot.content_hash:
+            raise ValueError("Hypothesis checkpoint must carry the snapshot of its graph")
         _validate_time(self.started_at, "Hypothesis run start")
+        if self.completed_at is None:
+            if self.status is not HypothesisRunStatus.IN_PROGRESS:
+                raise ValueError("A finished hypothesis run requires a completion time")
+            return
+        if self.status is HypothesisRunStatus.IN_PROGRESS:
+            raise ValueError("An in-progress hypothesis run has no completion time")
         _validate_time(self.completed_at, "Hypothesis run completion")
         if self.completed_at < self.started_at:
             raise ValueError("Hypothesis run cannot complete before it starts")
+
+    def interrupt(self, interrupted_at: datetime) -> HypothesisSearchRun:
+        """Close a run whose application went away before the run could finish."""
+        if self.status is not HypothesisRunStatus.IN_PROGRESS:
+            raise ValueError("Only an in-progress hypothesis run can be interrupted")
+        _validate_time(interrupted_at, "Hypothesis interruption")
+        if interrupted_at < self.started_at:
+            raise ValueError("Hypothesis run cannot be interrupted before it starts")
+        next_step = (
+            STAGE_ORDER[self.checkpoint.completed_stage_count].value
+            if self.checkpoint.completed_stage_count < len(STAGE_ORDER)
+            else "aggregate"
+        )
+        return replace(
+            self,
+            status=HypothesisRunStatus.INTERRUPTED,
+            completed_at=interrupted_at,
+            diagnostics=tuple(sorted({*self.diagnostics, f"interrupted_before:{next_step}"})),
+        )
 
 
 def _validate_time(value: datetime, label: str) -> None:

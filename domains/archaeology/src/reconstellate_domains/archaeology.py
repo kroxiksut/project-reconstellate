@@ -5,6 +5,11 @@ from reconstellate_core.identifiers import EntityId
 from reconstellate_core.provenance import Parameter
 from reconstellate_core.technical_illustration import IllustrationStyle
 
+# A published pottery profile is drawn at a reduced scale and traced by hand: two
+# millimetres at full scale is the accuracy such a drawing carries. The exact
+# comparison of profiles counts its residual in these units.
+POTTERY_PROFILE_DRAWING_TOLERANCE_MM = 2.0
+
 
 def reference_archaeological_style() -> IllustrationStyle:
     """Return an inspectable reference preset, not a universal drawing rule."""

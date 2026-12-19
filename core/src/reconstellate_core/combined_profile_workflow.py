@@ -204,10 +204,11 @@ class CombinedFitAttemptStatus(StrEnum):
     COMPLETED = "completed"
     FAILED = "failed"
     CANCELLED = "cancelled"
+    INTERRUPTED = "interrupted"
 
     @property
     def terminal(self) -> bool:
-        return self in {self.COMPLETED, self.FAILED, self.CANCELLED}
+        return self in {self.COMPLETED, self.FAILED, self.CANCELLED, self.INTERRUPTED}
 
 
 class CombinedFitStage(StrEnum):

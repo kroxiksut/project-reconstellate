@@ -8,7 +8,7 @@ from pathlib import Path
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 import pytest
-from PySide6.QtWidgets import QApplication
+from PySide6.QtWidgets import QApplication, QDialog, QMessageBox
 from reconstellate_core.archaeology_context import (
     ArchaeologicalContextHypothesis,
     VocabularySnapshot,
@@ -19,14 +19,22 @@ from reconstellate_core.library import (
     ProfileCollectionMembershipRevision,
     ProfileCollectionRevision,
 )
+from reconstellate_core.library_sources import ReferenceProfileRecord, ReferenceProfileSourceKind
 from reconstellate_core.profile_lifecycle import ObservedProfileV2
 from reconstellate_core.review import ProfileReviewDecision
 from reconstellate_core.serialization import (
     observed_profile_v2_from_dict,
     profile_review_decision_from_dict,
 )
+from reconstellate_core.units import LengthUnit
+from reconstellate_desktop.localization import tr
 from reconstellate_desktop.profile_library_workspace import ProfileLibraryWorkspace
+from reconstellate_desktop.reference_corpus_dialog import (
+    AddToReferenceCorpusDialog,
+    ReferenceOrigin,
+)
 from reconstellate_services.accepted_profile_library import AcceptedProfileLibraryService
+from reconstellate_services.library_sources import ReferenceProfileImportService
 
 FIXTURES = Path(__file__).parent.parent / "fixtures" / "core_v1"
 
@@ -44,6 +52,7 @@ class LibraryRepository:
         self.memberships: dict[EntityId, list[ProfileCollectionMembershipRevision]] = {}
         self.snapshots: dict[EntityId, VocabularySnapshot] = {}
         self.contexts: dict[EntityId, list[ArchaeologicalContextHypothesis]] = {}
+        self.references: dict[EntityId, ReferenceProfileRecord] = {}
 
     def append_profile_metadata(
         self,
@@ -111,6 +120,25 @@ class LibraryRepository:
     def get_observed_profile(self, profile_id: EntityId) -> ObservedProfileV2 | None:
         return self.observed.get(profile_id)
 
+    def save_reference_profile(self, record: ReferenceProfileRecord) -> None:
+        if record.id in self.references:
+            raise ValueError("Reference profile already exists")
+        for existing in self.references.values():
+            if existing.origin_fingerprint == record.origin_fingerprint:
+                raise ValueError("Reference profile origin fingerprint already exists")
+            if (
+                existing.source_namespace == record.source_namespace
+                and existing.source_record_id == record.source_record_id
+            ):
+                raise ValueError("Reference profile source record already exists")
+        self.references[record.id] = record
+
+    def get_reference_profile(self, reference_id: EntityId) -> ReferenceProfileRecord | None:
+        return self.references.get(reference_id)
+
+    def list_reference_profiles(self) -> tuple[ReferenceProfileRecord, ...]:
+        return tuple(self.references.values())
+
     def get_review_decision(self, decision_id: EntityId) -> ProfileReviewDecision | None:
         return self.decisions.get(decision_id)
 
@@ -161,13 +189,15 @@ def load(name: str) -> dict[str, object]:
     return json.loads((FIXTURES / name).read_text(encoding="utf-8"))
 
 
-def make_service() -> AcceptedProfileLibraryService:
+def make_catalogue(
+    *, second_unit: LengthUnit = LengthUnit.MILLIMETRE
+) -> tuple[AcceptedProfileLibraryService, LibraryRepository]:
     observed = observed_profile_v2_from_dict(load("observed_profile_v2.json"))
     decision = profile_review_decision_from_dict(load("profile_review_decision_v1.json"))
     second_observed = replace(
         observed,
         id=EntityId("observed-profile-v2-02"),
-        profile=replace(observed.profile, id=EntityId("observed-geometry-v2-02")),
+        profile=replace(observed.profile, id=EntityId("observed-geometry-v2-02"), unit=second_unit),
     )
     second_decision = replace(
         decision,
@@ -195,7 +225,22 @@ def make_service() -> AcceptedProfileLibraryService:
         "Cup profile",
         tags=("cup",),
     )
-    return service
+    return service, repository
+
+
+def make_service() -> AcceptedProfileLibraryService:
+    return make_catalogue()[0]
+
+
+REFERENCE_ORIGIN = ReferenceOrigin(
+    display_name="Bowl type 12",
+    source_kind=ReferenceProfileSourceKind.PUBLICATION,
+    source_namespace="doi:10.0000/example",
+    source_record_id="plate-4-profile-12",
+    source_citation="Example 2026, plate 4:12",
+    licence_statement="CC BY 4.0",
+    tags=("bowl",),
+)
 
 
 def test_library_workspace_filters_edits_collections_and_reveals_evidence() -> None:
@@ -287,5 +332,128 @@ def test_library_workspace_clear_filters_is_one_non_destructive_view_command() -
         assert widget.unit_filter.currentIndex() == 0
         assert widget.collection_filter.currentIndex() == 0
         assert widget.profile_list.count() == 2
+    finally:
+        widget.deleteLater()
+
+
+def test_a_selected_profile_joins_the_reference_corpus_and_the_library_shows_it() -> None:
+    service, repository = make_catalogue()
+    imports = ReferenceProfileImportService(repository, id_factory=lambda: EntityId("reference-1"))
+    widget = ProfileLibraryWorkspace(service, imports)
+    changes: list[int] = []
+    widget.connect_entities_changed(lambda: changes.append(1))
+    try:
+        selected = widget.selected_profile_id
+        button = widget.add_reference_button
+        state = widget.reference_state_label
+        assert selected is not None and button.isEnabled() and not button.isHidden()
+        assert state.text() == tr("profile_library_workspace.not_in_reference_corpus")
+
+        record = widget.link_selected_to_corpus(REFERENCE_ORIGIN)
+
+        assert imports.get(EntityId("reference-1")) == record
+        assert record.reference.observed_profile_id == selected
+        assert not button.isEnabled()
+        in_corpus = tr(
+            "profile_library_workspace.in_reference_corpus_value0_value1_value2",
+            value0="Bowl type 12",
+            value1="doi:10.0000/example",
+            value2="plate-4-profile-12",
+        )
+        assert state.text() == in_corpus
+        assert changes == [1]
+
+        # The other profile can still join.
+        widget.profile_list.setCurrentRow(1)
+        assert button.isEnabled()
+        assert state.text() == tr("profile_library_workspace.not_in_reference_corpus")
+
+        reopened = ProfileLibraryWorkspace(service, imports)
+        try:
+            assert reopened.add_reference_button.isEnabled() is False
+            assert reopened.reference_state_label.text() == in_corpus
+        finally:
+            reopened.deleteLater()
+    finally:
+        widget.deleteLater()
+
+
+def test_the_same_profile_is_not_linked_twice_and_the_reason_is_shown(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    service, repository = make_catalogue()
+    imports = ReferenceProfileImportService(repository)
+    widget = ProfileLibraryWorkspace(service, imports)
+    warnings: list[str] = []
+    monkeypatch.setattr(QMessageBox, "warning", lambda *_args: warnings.append(_args[2]))
+    monkeypatch.setattr(
+        AddToReferenceCorpusDialog, "exec", lambda _self: QDialog.DialogCode.Accepted
+    )
+    monkeypatch.setattr(AddToReferenceCorpusDialog, "origin", lambda _self: REFERENCE_ORIGIN)
+    try:
+        widget.request_add_to_reference_corpus()
+        (first,) = imports.list()
+
+        widget.request_add_to_reference_corpus()
+
+        assert imports.list() == (first,)
+        assert warnings == ["Accepted profile is already in the reference corpus"]
+    finally:
+        widget.deleteLater()
+
+
+def test_a_cancelled_or_incomplete_form_links_nothing(monkeypatch: pytest.MonkeyPatch) -> None:
+    service, repository = make_catalogue()
+    imports = ReferenceProfileImportService(repository)
+    widget = ProfileLibraryWorkspace(service, imports)
+    changes: list[int] = []
+    widget.connect_entities_changed(lambda: changes.append(1))
+    stated_origin = AddToReferenceCorpusDialog.origin
+    try:
+        # A rejected dialog links nothing, even when its form was complete.
+        monkeypatch.setattr(
+            AddToReferenceCorpusDialog, "exec", lambda _self: QDialog.DialogCode.Rejected
+        )
+        monkeypatch.setattr(AddToReferenceCorpusDialog, "origin", lambda _self: REFERENCE_ORIGIN)
+        widget.request_add_to_reference_corpus()
+        assert imports.list() == ()
+        assert changes == []
+
+        # A confirmed form that was never filled states no source.
+        monkeypatch.setattr(
+            AddToReferenceCorpusDialog, "exec", lambda _self: QDialog.DialogCode.Accepted
+        )
+        monkeypatch.setattr(AddToReferenceCorpusDialog, "origin", stated_origin)
+        widget.request_add_to_reference_corpus()
+
+        assert imports.list() == ()
+        assert changes == []
+    finally:
+        widget.deleteLater()
+
+
+def test_a_profile_in_pixels_cannot_join_the_reference_corpus() -> None:
+    service, repository = make_catalogue(second_unit=LengthUnit.PIXEL)
+    widget = ProfileLibraryWorkspace(service, ReferenceProfileImportService(repository))
+    try:
+        widget.profile_list.setCurrentRow(1)
+
+        assert widget.add_reference_button.isEnabled() is False
+        assert widget.reference_state_label.text() == tr(
+            "profile_library_workspace.reference_needs_physical_unit"
+        )
+        with pytest.raises(ValueError, match="physical unit"):
+            widget.link_selected_to_corpus(REFERENCE_ORIGIN)
+    finally:
+        widget.deleteLater()
+
+
+def test_without_the_import_service_the_library_offers_no_reference_command() -> None:
+    widget = ProfileLibraryWorkspace(make_service())
+    try:
+        assert widget.add_reference_button.isHidden()
+        assert widget.reference_state_label.isHidden()
+        with pytest.raises(RuntimeError, match="unavailable"):
+            widget.link_selected_to_corpus(REFERENCE_ORIGIN)
     finally:
         widget.deleteLater()

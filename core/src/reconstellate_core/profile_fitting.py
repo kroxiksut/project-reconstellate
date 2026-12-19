@@ -179,6 +179,7 @@ class FitAttemptStatus(StrEnum):
     COMPLETED_NO_FIT = "completed_no_fit"
     FAILED = "failed"
     CANCELLED = "cancelled"
+    INTERRUPTED = "interrupted"
 
     @property
     def terminal(self) -> bool:

@@ -6,11 +6,12 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from enum import StrEnum
 from pathlib import Path
-from typing import Protocol, runtime_checkable
+from typing import TYPE_CHECKING, Protocol, runtime_checkable
 
 from PySide6.QtWidgets import QLabel, QStackedWidget, QVBoxLayout, QWidget
 from reconstellate_core.identifiers import EntityId
 from reconstellate_core.sources import ExternalSource
+from reconstellate_services.operation_lifecycle import ActiveOperation
 
 from reconstellate_desktop.localization import resolve_translation_key, tr
 from reconstellate_desktop.shell.project_session import (
@@ -20,6 +21,9 @@ from reconstellate_desktop.shell.project_session import (
     ProjectSummary,
 )
 from reconstellate_desktop.shell.selection import SelectionContext, SelectionKind, SelectionStore
+
+if TYPE_CHECKING:
+    from reconstellate_desktop.shell.panels import OperationPresentation
 
 
 @dataclass(frozen=True, slots=True)
@@ -61,6 +65,8 @@ class WorkspaceController(Protocol):
     def activate(self, selection: SelectionContext | None) -> None: ...
 
     def suspend(self) -> None: ...
+
+    def active_operations(self) -> tuple[ActiveOperation, ...]: ...
 
     def can_close(self) -> bool: ...
 
@@ -130,6 +136,28 @@ class ProfileLibraryViewPort(Protocol):
         self,
         callback: Callable[[EntityId, EntityId], None],
     ) -> None: ...
+
+
+@runtime_checkable
+class OperationReportingViewPort(Protocol):
+    def active_operations(self) -> tuple[ActiveOperation, ...]: ...
+
+
+@runtime_checkable
+class OperationQueueViewPort(Protocol):
+    """A workspace that places its jobs in the shell's operations queue.
+
+    It reports every change of its rows, takes back a cancel requested from the queue and
+    stops its jobs before the shell closes the project.
+    """
+
+    def connect_operation_changed(
+        self, callback: Callable[[OperationPresentation], None]
+    ) -> None: ...
+
+    def cancel_operation(self, operation_id: str) -> bool: ...
+
+    def teardown_project(self) -> None: ...
 
 
 @runtime_checkable
@@ -262,6 +290,11 @@ class WidgetWorkspaceController:
 
     def suspend(self) -> None:
         pass
+
+    def active_operations(self) -> tuple[ActiveOperation, ...]:
+        if isinstance(self._widget, OperationReportingViewPort):
+            return self._widget.active_operations()
+        return ()
 
     def can_close(self) -> bool:
         return not (
@@ -426,6 +459,13 @@ class WorkspaceHost(QWidget):
             descriptor = self._registry.default(_capabilities_required(self._context))
         self.activate(descriptor.id)
         return descriptor.id
+
+    def active_operations(self) -> tuple[ActiveOperation, ...]:
+        return tuple(
+            operation
+            for controller in self._controllers.values()
+            for operation in controller.active_operations()
+        )
 
     def can_close(self) -> bool:
         return all(controller.can_close() for controller in self._controllers.values())

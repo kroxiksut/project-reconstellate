@@ -79,9 +79,19 @@ class HypothesisEngineService:
         *,
         cancellation_requested: Callable[[], bool] | None = None,
         resume_from: HypothesisSearchRun | None = None,
+        checkpoint_sink: Callable[[HypothesisSearchRun], None] | None = None,
     ) -> HypothesisSearchRun:
+        """Run the staged search and offer its progress to ``checkpoint_sink``.
+
+        The sink receives an in-progress snapshot of the same run when the run is
+        registered and after each completed stage, before the next stage starts. A sink
+        that fails stops the run: stages that cannot be recorded are not silently
+        continued.
+        """
         started_at = self._clock()
         started_tick = self._monotonic()
+        run_id = self._id_factory()
+        graph_id = self._id_factory()
         ordered_parameters = tuple(sorted(parameters, key=lambda item: item.name))
         ordered_contexts = tuple(sorted(contexts, key=lambda item: str(item.revision_id)))
         ordered_seeds = tuple(sorted(seeds, key=lambda item: str(item.id)))
@@ -103,8 +113,73 @@ class HypothesisEngineService:
             completed_stage_count = resume_from.checkpoint.completed_stage_count
             memory_bytes = resume_from.checkpoint.memory_bytes
             resumed_from_id = resume_from.id
+        seed_ids = tuple(item.id for item in ordered_seeds)
+
+        def snapshot_run(
+            *,
+            status: HypothesisRunStatus,
+            ranks: tuple[HypothesisRank, ...],
+            stage_diagnostics: tuple[str, ...],
+            recorded_at: datetime,
+            completed_at: datetime | None,
+        ) -> HypothesisSearchRun:
+            node_ids = tuple(item.id for item in nodes)
+            context_ids = tuple(item.revision_id for item in ordered_contexts)
+            return HypothesisSearchRun(
+                run_id,
+                HypothesisGraph(
+                    graph_id,
+                    tuple(nodes),
+                    ordered_contexts,
+                    seed_ids,
+                    ranks,
+                    snapshot,
+                    Provenance(
+                        "hypothesis-engine.aggregate",
+                        provider.provider_id,
+                        parent_ids=tuple(sorted({*node_ids, *context_ids, *seed_ids}, key=str)),
+                        implementation_version=provider.provider_version,
+                        parameters=ordered_parameters,
+                        created_at=recorded_at,
+                    ),
+                    recorded_at,
+                ),
+                status,
+                HypothesisCheckpoint(
+                    completed_stage_count,
+                    len(nodes),
+                    memory_bytes,
+                    snapshot.content_hash,
+                ),
+                resumed_from_id,
+                tuple(sorted(set(stage_diagnostics))),
+                started_at,
+                completed_at,
+            )
+
         status = HypothesisRunStatus.COMPLETED
         diagnostics: list[str] = []
+        if checkpoint_sink is not None:
+            # The first snapshot registers the attempt before any stage starts, so an
+            # application that goes away mid-stage still leaves a trace of the run.
+            try:
+                checkpoint_sink(
+                    snapshot_run(
+                        status=HypothesisRunStatus.IN_PROGRESS,
+                        ranks=(),
+                        stage_diagnostics=(),
+                        recorded_at=started_at,
+                        completed_at=None,
+                    )
+                )
+            except Exception as error:
+                return snapshot_run(
+                    status=HypothesisRunStatus.FAILED,
+                    ranks=(),
+                    stage_diagnostics=(f"checkpoint_failure:run_start:{type(error).__name__}",),
+                    recorded_at=started_at,
+                    completed_at=self._clock(),
+                )
         cancel = cancellation_requested or (lambda: False)
         for stage_index in range(completed_stage_count, len(STAGE_ORDER)):
             stage = STAGE_ORDER[stage_index]
@@ -211,44 +286,28 @@ class HypothesisEngineService:
             completed_stage_count = stage_index + 1
             if status is HypothesisRunStatus.BUDGET_EXHAUSTED:
                 break
-        completed_at = self._clock()
-        ranks = _rank_active(nodes)
-        graph_id = self._id_factory()
-        node_ids = tuple(item.id for item in nodes)
-        context_ids = tuple(item.revision_id for item in ordered_contexts)
-        seed_ids = tuple(item.id for item in ordered_seeds)
-        graph = HypothesisGraph(
-            graph_id,
-            tuple(nodes),
-            ordered_contexts,
-            seed_ids,
-            ranks,
-            snapshot,
-            Provenance(
-                "hypothesis-engine.aggregate",
-                provider.provider_id,
-                parent_ids=tuple(sorted({*node_ids, *context_ids, *seed_ids}, key=str)),
-                implementation_version=provider.provider_version,
-                parameters=ordered_parameters,
-                created_at=completed_at,
-            ),
-            completed_at,
-        )
-        checkpoint = HypothesisCheckpoint(
-            completed_stage_count,
-            len(nodes),
-            memory_bytes,
-            snapshot.content_hash,
-        )
-        return HypothesisSearchRun(
-            self._id_factory(),
-            graph,
-            status,
-            checkpoint,
-            resumed_from_id,
-            tuple(sorted(set(diagnostics))),
-            started_at,
-            completed_at,
+            if checkpoint_sink is not None:
+                try:
+                    checkpoint_sink(
+                        snapshot_run(
+                            status=HypothesisRunStatus.IN_PROGRESS,
+                            ranks=(),
+                            stage_diagnostics=(),
+                            recorded_at=self._clock(),
+                            completed_at=None,
+                        )
+                    )
+                except Exception as error:
+                    status = HypothesisRunStatus.FAILED
+                    diagnostics.append(f"checkpoint_failure:{stage.value}:{type(error).__name__}")
+                    break
+        recorded_at = self._clock()
+        return snapshot_run(
+            status=status,
+            ranks=_rank_active(nodes),
+            stage_diagnostics=tuple(diagnostics),
+            recorded_at=recorded_at,
+            completed_at=recorded_at,
         )
 
 

@@ -269,7 +269,7 @@ def test_migration_v9_preserves_v8_rows() -> None:
     )
     db.commit()
 
-    assert apply_migrations(db) == 9
+    assert apply_migrations(db, MIGRATIONS[:9]) == 9
     assert (
         db.execute("SELECT payload_json FROM derived_workflow_entities WHERE id = 'id'").fetchone()[
             0

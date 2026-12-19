@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 import sqlite3
 from dataclasses import replace
+from importlib import import_module
 from pathlib import Path
 
 import pytest
@@ -413,8 +414,9 @@ def test_multiple_rois_axis_sides_and_exact_digitiser_request(tmp_path) -> None:
 
 
 def test_two_frozen_pixel_requests_run_through_production_opencv_port(tmp_path) -> None:
-    import cv2
     import numpy as np
+
+    cv2 = import_module("cv2")
 
     path = tmp_path / "publication.pdf"
     path.write_bytes(b"fake-pdf-source")

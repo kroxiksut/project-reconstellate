@@ -21,12 +21,27 @@ from reconstellate_core.library_sources import (
     ReferenceProfileRecord,
     ReferenceProfileSourceKind,
 )
-from reconstellate_core.profile_lifecycle import ReferenceProfileV2
+from reconstellate_core.profile_lifecycle import ObservedProfileV2, ReferenceProfileV2
+from reconstellate_core.provenance import Provenance
+from reconstellate_core.serialization import observed_profile_v2_to_dict
+from reconstellate_core.units import LengthUnit
 
 from reconstellate_services.repositories import (
     ExternalRecordRepository,
     ReferenceProfileRepository,
 )
+
+REFERENCE_LINK_METHOD_ID = "accepted-profile.reference-link"
+REFERENCE_LINK_IMPORTER_ID = "reconstellate.reference-link"
+REFERENCE_LINK_VERSION = "1.0"
+
+
+def accepted_profile_fingerprint(observed: ObservedProfileV2) -> str:
+    """SHA-256 of a profile in the form storage keeps it: the origin identity of a link."""
+    payload = json.dumps(
+        observed_profile_v2_to_dict(observed), sort_keys=True, separators=(",", ":")
+    )
+    return hashlib.sha256(payload.encode("utf-8")).hexdigest()
 
 
 class ReferenceProfileImportService:
@@ -37,9 +52,11 @@ class ReferenceProfileImportService:
         repository: ReferenceProfileRepository,
         *,
         clock: Callable[[], datetime] | None = None,
+        id_factory: Callable[[], EntityId] | None = None,
     ) -> None:
         self._repository = repository
         self._clock = clock or (lambda: datetime.now(UTC))
+        self._id_factory = id_factory or EntityId.new
 
     def import_profile(
         self,
@@ -81,6 +98,69 @@ class ReferenceProfileImportService:
         )
         self._repository.save_reference_profile(record)
         return record
+
+    def link_accepted(
+        self,
+        observed_profile_id: EntityId,
+        *,
+        display_name: str,
+        source_kind: ReferenceProfileSourceKind,
+        source_namespace: str,
+        source_record_id: str,
+        source_citation: str,
+        licence_statement: str,
+        tags: tuple[str, ...] = (),
+        source_uri: str | None = None,
+    ) -> ReferenceProfileRecord:
+        """Link one catalogued accepted profile into the corpus; its geometry is not copied.
+
+        The record points at the exact stored profile, which is read here by id so that
+        nothing the caller holds can stand in for it. The record's origin fingerprint is the
+        hash of that profile, so the same profile cannot enter the corpus twice whichever way
+        a second record is built. A profile without a physical unit is refused: reference
+        geometry must be comparable in physical units, as it is for an imported profile.
+        """
+        if self._repository.get_profile_metadata(observed_profile_id) is None:
+            raise ValueError("Only a catalogued accepted profile can join the reference corpus")
+        observed = self._repository.get_observed_profile(observed_profile_id)
+        if observed is None:
+            raise ValueError("Accepted profile geometry is unavailable")
+        if observed.profile.unit in (LengthUnit.PIXEL, LengthUnit.UNITLESS):
+            raise ValueError(
+                "A profile in pixels cannot join the reference corpus; "
+                "calibrate it in a physical unit first"
+            )
+        if any(
+            record.reference.observed_profile_id == observed_profile_id
+            for record in self._repository.list_reference_profiles()
+        ):
+            raise ValueError("Accepted profile is already in the reference corpus")
+        reference = ReferenceProfileV2(
+            id=self._id_factory(),
+            observed_profile_id=observed_profile_id,
+            profile=None,
+            provenance=Provenance(
+                method_id=REFERENCE_LINK_METHOD_ID,
+                implementation_id=REFERENCE_LINK_IMPORTER_ID,
+                implementation_version=REFERENCE_LINK_VERSION,
+                parent_ids=(observed_profile_id,),
+                created_at=self._clock(),
+            ),
+        )
+        return self.import_profile(
+            reference,
+            display_name=display_name,
+            source_kind=source_kind,
+            source_namespace=source_namespace,
+            source_record_id=source_record_id,
+            source_citation=source_citation,
+            origin_fingerprint=accepted_profile_fingerprint(observed),
+            licence_statement=licence_statement,
+            importer_id=REFERENCE_LINK_IMPORTER_ID,
+            importer_version=REFERENCE_LINK_VERSION,
+            tags=tags,
+            source_uri=source_uri,
+        )
 
     def get(self, reference_id: EntityId) -> ReferenceProfileRecord | None:
         return self._repository.get_reference_profile(reference_id)
